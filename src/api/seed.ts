@@ -61,10 +61,10 @@ interface Rule {
 }
 
 const RULES: Rule[] = [
-  { categoryId: 'salary', type: 'income', perMonth: 1, day: 5, min: 52_000, max: 52_000 },
+  { categoryId: 'salary', type: 'income', perMonth: 1, day: 1, min: 52_000, max: 52_000 },
   { categoryId: 'freelance', type: 'income', perMonth: 0.6, min: 6_000, max: 15_000 },
   { categoryId: 'gifts', type: 'income', perMonth: 0.2, min: 500, max: 2_000 },
-  { categoryId: 'rent', type: 'expense', perMonth: 1, day: 1, min: 15_000, max: 15_000 },
+  { categoryId: 'rent', type: 'expense', perMonth: 1, day: 3, min: 15_000, max: 15_000 },
   { categoryId: 'utilities', type: 'expense', perMonth: 1, day: 12, min: 2_200, max: 3_400 },
   {
     categoryId: 'groceries',
@@ -81,10 +81,10 @@ const RULES: Rule[] = [
   { categoryId: 'shopping', type: 'expense', perMonth: 1.6, min: 500, max: 3_500 },
 ]
 
-const MONTHS_OF_HISTORY = 6
+const MONTHS_OF_HISTORY = 8
 
 /**
- * Generates six months of believable transactions ending at `today`.
+ * Generates eight months of believable transactions ending at `today`.
  * The output only depends on `today`, which keeps tests and screenshots stable.
  */
 export function generateDemoData(today: Date): {

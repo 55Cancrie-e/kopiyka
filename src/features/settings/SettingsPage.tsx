@@ -14,7 +14,7 @@ type ResetKind = 'demo' | 'empty'
 const RESET_COPY: Record<ResetKind, { title: string; body: string; confirm: string }> = {
   demo: {
     title: 'Load demo data?',
-    body: 'Your transactions and categories will be replaced with six months of sample data.',
+    body: 'Your transactions and categories will be replaced with eight months of sample data.',
     confirm: 'Load demo data',
   },
   empty: {
