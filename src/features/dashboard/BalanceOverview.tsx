@@ -52,12 +52,12 @@ function Bar({
   return (
     <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3 sm:grid-cols-[6rem_1fr_9rem]">
       <dt className="text-sm text-muted">{label}</dt>
-      <div className="h-3 rounded-full bg-sunken">
+      <dd aria-hidden className="h-3 rounded-full bg-sunken">
         <div
           className={cn('h-full rounded-full', type === 'income' ? 'bg-income' : 'bg-expense')}
           style={{ width: `${Math.max(ratio * 100, value > 0 ? 1 : 0)}%` }}
         />
-      </div>
+      </dd>
       <dd className="col-start-2 text-sm font-medium sm:col-start-auto sm:text-right">
         <Money value={value} />
       </dd>
