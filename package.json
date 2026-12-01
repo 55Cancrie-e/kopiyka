@@ -1,8 +1,13 @@
 {
   "name": "kopiyka",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "A small personal finance tracker built with React, TypeScript and TanStack Query",
+  "license": "MIT",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
@@ -44,8 +49,5 @@
     "typescript": "~7.0.2",
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
-  },
-  "engines": {
-    "node": ">=22"
   }
 }
