@@ -29,18 +29,8 @@ export function createCategorySchema(existing: Category[], editingId?: string) {
         .max(30, 'Keep it under 30 characters.'),
       type: z.enum(['income', 'expense']),
       color: z.string().regex(/^#[0-9a-f]{6}$/i, 'Pick a colour.'),
-      budget: z
-        .string()
-        .trim()
-        .transform((value, ctx) => {
-          if (value === '') return null
-          const minor = parseAmount(value)
-          if (minor === null) {
-            ctx.addIssue({ code: 'custom', message: 'Enter a positive amount or leave it empty.' })
-            return z.NEVER
-          }
-          return minor
-        }),
+      // Kept as text here: it only matters for expense categories, see below.
+      budget: z.string().trim(),
     })
     .superRefine((value, ctx) => {
       const taken = existing.some(
@@ -56,10 +46,19 @@ export function createCategorySchema(existing: Category[], editingId?: string) {
           message: `You already have an ${value.type} category with this name.`,
         })
       }
+
+      // The limit field is hidden for income, so a leftover value there must not block saving.
+      if (value.type === 'expense' && value.budget !== '' && parseAmount(value.budget) === null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['budget'],
+          message: 'Enter a positive amount or leave it empty.',
+        })
+      }
     })
     .transform((value) => ({
       ...value,
-      budget: value.type === 'expense' ? value.budget : null,
+      budget: value.type === 'expense' && value.budget !== '' ? parseAmount(value.budget) : null,
     }))
 }
 

@@ -55,6 +55,29 @@ describe('createCategorySchema', () => {
     ).toBeNull()
   })
 
+  it('ignores a leftover invalid budget once the type is income', () => {
+    const result = schema.safeParse({
+      name: 'Bonus',
+      type: 'income',
+      color: '#2f7d5b',
+      budget: 'abc',
+    })
+    expect(result.success).toBe(true)
+    expect(result.data?.budget).toBeNull()
+  })
+
+  it('still checks the budget of an expense category', () => {
+    const result = schema.safeParse({
+      name: 'Pets',
+      type: 'expense',
+      color: '#2f7d5b',
+      budget: 'abc',
+    })
+    expect(result.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
+      ['budget', 'Enter a positive amount or leave it empty.'],
+    ])
+  })
+
   it('rejects duplicate names within the same type, ignoring case', () => {
     const result = schema.safeParse({
       name: 'groceries',
