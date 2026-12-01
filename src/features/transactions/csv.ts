@@ -6,16 +6,19 @@ const COLUMNS = ['date', 'type', 'category', 'amount', 'note'] as const
 const REQUIRED_COLUMNS = ['date', 'type', 'category', 'amount'] as const
 const MAX_NOTE_LENGTH = 120
 
-// Spreadsheet apps treat cells starting with these characters as formulas.
-const FORMULA_PREFIX = /^[=+\-@\t\r]/
+// Spreadsheet apps treat cells starting with these characters as formulas, so such cells get
+// a leading apostrophe on export. Values that already look like that get one more, which keeps
+// export and import symmetric.
+const NEEDS_GUARD = /^'*[=+\-@\t\r]/
+const GUARDED = /^'+[=+\-@\t\r]/
 
 function escapeCell(value: string): string {
-  const safe = FORMULA_PREFIX.test(value) ? `'${value}` : value
+  const safe = NEEDS_GUARD.test(value) ? `'${value}` : value
   return /[",\n\r]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe
 }
 
 function unescapeFormula(value: string): string {
-  return /^'[=+\-@]/.test(value) ? value.slice(1) : value
+  return GUARDED.test(value) ? value.slice(1) : value
 }
 
 export function transactionsToCsv(

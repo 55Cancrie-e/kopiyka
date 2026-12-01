@@ -61,6 +61,13 @@ describe('parseTransactionsCsv', () => {
     )
   })
 
+  it('keeps notes that start with an apostrophe intact', () => {
+    const notes = ["'=already escaped", "'quoted'", '=SUM(A1)', "''+double"]
+    const original = notes.map((note) => makeTransaction({ note }))
+    const { items } = parseTransactionsCsv(transactionsToCsv(original, categoriesById), categories)
+    expect(items.map((item) => item.note)).toEqual(notes)
+  })
+
   it('imports good rows and reports bad ones by line', () => {
     const text = [
       'Date,Type,Category,Amount,Note',
