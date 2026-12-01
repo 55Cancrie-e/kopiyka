@@ -3,6 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import type { Category } from '@/api/types'
 import { summarizeMonth } from '@/features/dashboard/stats'
 import { useTransactions } from '@/features/transactions/queries'
+import { cn } from '@/shared/lib/cn'
 import { currentMonth, formatMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { PageSkeleton, QueryError } from '@/shared/ui/feedback'
@@ -172,7 +173,12 @@ function ExpenseRow({
             label={`${category.name} budget used`}
             className="flex-1"
           />
-          <span className={ratio > 1 ? 'text-sm text-expense' : 'text-sm text-muted'}>
+          <span
+            className={cn(
+              'w-32 shrink-0 text-right text-sm',
+              ratio > 1 ? 'text-expense' : 'text-muted',
+            )}
+          >
             {left >= 0 ? (
               <>
                 <Money value={left} /> left

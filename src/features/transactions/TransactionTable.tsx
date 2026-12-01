@@ -12,20 +12,20 @@ interface Props {
 
 export function TransactionTable({ transactions, categoriesById, onEdit }: Props) {
   return (
-    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+    <div className="overflow-x-auto rounded-xl border border-line bg-surface">
       <table className="w-full text-sm">
         <thead className="border-b border-line text-left text-muted">
           <tr>
-            <th scope="col" className="px-4 py-3 font-medium">
+            <th scope="col" className="px-3 py-3 font-medium sm:px-4">
               Date
             </th>
-            <th scope="col" className="px-4 py-3 font-medium">
+            <th scope="col" className="px-3 py-3 font-medium sm:px-4">
               Category
             </th>
-            <th scope="col" className="hidden px-4 py-3 font-medium md:table-cell">
+            <th scope="col" className="hidden px-3 py-3 font-medium sm:px-4 md:table-cell">
               Note
             </th>
-            <th scope="col" className="px-4 py-3 text-right font-medium">
+            <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">
               Amount
             </th>
             <th scope="col" className="w-12 px-2 py-3">
@@ -42,10 +42,10 @@ export function TransactionTable({ transactions, categoriesById, onEdit }: Props
                 className="cursor-pointer hover:bg-sunken/60"
                 onClick={() => onEdit(transaction)}
               >
-                <td className="px-4 py-3 whitespace-nowrap text-muted">
+                <td className="px-3 py-3 whitespace-nowrap text-muted sm:px-4">
                   {formatDate(transaction.date)}
                 </td>
-                <td className="px-4 py-3">
+                <td className="px-3 py-3 sm:px-4">
                   <span className="flex items-center gap-2">
                     <span
                       aria-hidden
@@ -60,10 +60,10 @@ export function TransactionTable({ transactions, categoriesById, onEdit }: Props
                     </span>
                   )}
                 </td>
-                <td className="hidden max-w-xs truncate px-4 py-3 text-muted md:table-cell">
+                <td className="hidden max-w-xs truncate px-3 py-3 text-muted sm:px-4 md:table-cell">
                   {transaction.note}
                 </td>
-                <td className="px-4 py-3 text-right font-medium whitespace-nowrap">
+                <td className="px-3 py-3 text-right font-medium whitespace-nowrap sm:px-4">
                   <Money value={transaction.amount} type={transaction.type} />
                 </td>
                 <td className="px-2 py-2 text-right">

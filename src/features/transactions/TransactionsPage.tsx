@@ -106,12 +106,16 @@ export function TransactionsPage() {
               {filtered.length} {filtered.length === 1 ? 'transaction' : 'transactions'}
             </p>
             <p className="flex gap-4">
-              <span>
-                In <Money value={totals.income} type="income" className="font-medium" />
-              </span>
-              <span>
-                Out <Money value={totals.expense} type="expense" className="font-medium" />
-              </span>
+              {filters.type !== 'expense' && (
+                <span>
+                  In <Money value={totals.income} type="income" className="font-medium" />
+                </span>
+              )}
+              {filters.type !== 'income' && (
+                <span>
+                  Out <Money value={totals.expense} type="expense" className="font-medium" />
+                </span>
+              )}
             </p>
           </div>
 

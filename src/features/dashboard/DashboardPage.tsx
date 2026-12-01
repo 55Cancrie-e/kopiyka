@@ -174,9 +174,9 @@ function SpendingBreakdown({ summary }: { summary: MonthSummary }) {
               className="size-2.5 shrink-0 rounded-full"
               style={{ background: entry.color }}
             />
-            <span className="flex-1 truncate">{entry.name}</span>
+            <span className="min-w-0 flex-1 truncate">{entry.name}</span>
             <span className="w-10 text-right text-muted">{Math.round(entry.share * 100)}%</span>
-            <Money value={entry.amount} className="w-24 text-right font-medium" />
+            <Money value={entry.amount} className="shrink-0 text-right font-medium" />
           </li>
         ))}
         {restAmount > 0 && (
@@ -185,7 +185,7 @@ function SpendingBreakdown({ summary }: { summary: MonthSummary }) {
             <span className="flex-1">
               {rest.length} more {rest.length === 1 ? 'category' : 'categories'}
             </span>
-            <Money value={restAmount} className="w-24 text-right" />
+            <Money value={restAmount} className="shrink-0 text-right" />
           </li>
         )}
       </ul>
