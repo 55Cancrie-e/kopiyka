@@ -3,7 +3,7 @@
 A small personal finance tracker. Log what comes in and what goes out, set monthly limits per
 category and see where the money went. Named after the kopiyka, the smallest Ukrainian coin.
 
-**Live demo:** https://55cancrie-e.github.io/kopiyka/ (opens with demo data, everything stays in
+**Live demo:** https://kopiyka-phi.vercel.app (opens with demo data, everything stays in
 your browser)
 
 <picture>
