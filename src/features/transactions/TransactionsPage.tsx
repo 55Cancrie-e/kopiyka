@@ -51,6 +51,7 @@ export function TransactionsPage() {
             transactions={filtered}
             categories={categories}
             categoriesById={categoriesById}
+            canImport={categoriesQuery.isSuccess}
           />
           <Button variant="primary" onClick={() => setDialog({ open: true, transaction: null })}>
             <Plus className="size-4" aria-hidden />

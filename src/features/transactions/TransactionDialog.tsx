@@ -86,9 +86,9 @@ function TransactionForm({
       setConfirmingDelete(true)
       return
     }
-    // The list updates optimistically, so the dialog can close right away.
-    remove.mutate(transaction.id)
-    onDone()
+    // The row leaves the list straight away (optimistic update); the dialog closes once
+    // the delete is confirmed, so a failure can still be shown here.
+    remove.mutate(transaction.id, { onSuccess: onDone })
   }
 
   return (
@@ -171,10 +171,15 @@ function TransactionForm({
           Couldn't save: {save.error.message}
         </p>
       )}
+      {remove.error && (
+        <p role="alert" className="text-sm text-expense">
+          Couldn't delete: {remove.error.message}
+        </p>
+      )}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         {transaction ? (
-          <Button variant="danger" onClick={onDelete}>
+          <Button variant="danger" onClick={onDelete} disabled={remove.isPending}>
             {confirmingDelete ? 'Click again to delete' : 'Delete'}
           </Button>
         ) : (

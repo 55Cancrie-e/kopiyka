@@ -15,13 +15,15 @@ interface Props {
   transactions: Transaction[]
   categories: Category[]
   categoriesById: Map<string, Category>
+  /** Import needs the categories to match names, so it waits until they have loaded. */
+  canImport: boolean
 }
 
 type ImportReport =
   | { kind: 'done'; imported: number; errors: CsvImportResult['errors'] }
   | { kind: 'failed'; message: string }
 
-export function CsvActions({ transactions, categories, categoriesById }: Props) {
+export function CsvActions({ transactions, categories, categoriesById, canImport }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const importTransactions = useImportTransactions()
   const [report, setReport] = useState<ImportReport | null>(null)
@@ -66,7 +68,10 @@ export function CsvActions({ transactions, categories, categoriesById }: Props) 
           if (file) void importFile(file)
         }}
       />
-      <Button onClick={() => fileInput.current?.click()} disabled={importTransactions.isPending}>
+      <Button
+        onClick={() => fileInput.current?.click()}
+        disabled={!canImport || importTransactions.isPending}
+      >
         <Upload className="size-4" aria-hidden />
         {importTransactions.isPending ? 'Importing…' : 'Import CSV'}
       </Button>
