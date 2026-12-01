@@ -1,4 +1,4 @@
-import type { Category, Transaction } from '@/api/types'
+import type { Category, Transaction } from '@/shared/api'
 
 export const categories: Category[] = [
   { id: 'salary', name: 'Salary', type: 'income', color: '#2f7d5b', budget: null },

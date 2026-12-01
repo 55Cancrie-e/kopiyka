@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createRepository, NotFoundError, readCollection } from './storage'
+import { createRepository, readCollection, writeCollection } from './storage'
 
 interface Item {
   id: string
@@ -23,8 +23,14 @@ describe('createRepository', () => {
 
   it('rejects updates and removals of missing items', async () => {
     const repo = createRepository<Item>('items')
-    await expect(repo.update('missing', { label: 'x' })).rejects.toBeInstanceOf(NotFoundError)
-    await expect(repo.remove('missing')).rejects.toBeInstanceOf(NotFoundError)
+    const notFound = { name: 'ApiError', status: 404, code: 'not_found' }
+    await expect(repo.update('missing', { label: 'x' })).rejects.toMatchObject(notFound)
+    await expect(repo.remove('missing')).rejects.toMatchObject(notFound)
+  })
+
+  it('stores collections under the kopiyka:v1: prefix', () => {
+    writeCollection('items', [{ id: 'a', label: 'First' }])
+    expect(localStorage.getItem('kopiyka:v1:items')).toBe('[{"id":"a","label":"First"}]')
   })
 
   it('falls back to an empty list when storage is corrupted', () => {

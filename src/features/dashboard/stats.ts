@@ -1,4 +1,4 @@
-import type { Category, Transaction } from '@/api/types'
+import type { Category, Transaction } from '@/shared/api'
 import { daysInMonth, shiftMonth, toMonthKey } from '@/shared/lib/dates'
 
 const UNCATEGORIZED = { name: 'Uncategorized', color: '#8a9696' }

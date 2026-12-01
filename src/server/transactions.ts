@@ -1,6 +1,6 @@
 import { createId } from '@/shared/lib/id'
 import { createRepository } from './storage'
-import type { Transaction, TransactionInput } from './types'
+import type { Transaction, TransactionInput } from '@/shared/api/types'
 
 const repository = createRepository<Transaction>('transactions')
 

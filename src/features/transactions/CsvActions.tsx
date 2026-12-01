@@ -1,6 +1,6 @@
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import type { Category, Transaction } from '@/api/types'
+import type { Category, Transaction } from '@/shared/api'
 import { todayIso } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'

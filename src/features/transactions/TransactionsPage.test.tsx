@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { writeCollection } from '@/api/storage'
+import { writeCollection } from '@/server/storage'
 import { categories, makeTransaction } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
 import { TransactionsPage } from './TransactionsPage'

@@ -1,4 +1,4 @@
-import type { TransactionType } from '@/api/types'
+import type { TransactionType } from '@/shared/api'
 import { useCurrency } from '@/shared/settings/store'
 import { cn } from '@/shared/lib/cn'
 import { formatMoney } from '@/shared/lib/money'

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Category } from '@/api/types'
+import type { Category } from '@/shared/api'
 import { parseAmount } from '@/shared/lib/money'
 
 export const CATEGORY_COLORS = [

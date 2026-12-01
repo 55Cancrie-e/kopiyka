@@ -1,6 +1,6 @@
 import { defaultCategories, generateDemoData } from './seed'
 import { readFlag, simulateLatency, writeCollection, writeFlag } from './storage'
-import type { Transaction } from './types'
+import type { Transaction } from '@/shared/api/types'
 
 const INITIALIZED = 'initialized'
 

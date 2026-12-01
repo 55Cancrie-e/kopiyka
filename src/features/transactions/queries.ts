@@ -1,20 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { transactionsApi } from '@/api/transactions'
-import type { Transaction, TransactionInput } from '@/api/types'
+import { apiClient, type Transaction, type TransactionInput } from '@/shared/api'
 
 export const transactionKeys = {
   all: ['transactions'] as const,
 }
 
 export function useTransactions() {
-  return useQuery({ queryKey: transactionKeys.all, queryFn: transactionsApi.list })
+  return useQuery({ queryKey: transactionKeys.all, queryFn: apiClient.transactions.list })
 }
 
 export function useSaveTransaction() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: TransactionInput }) =>
-      id ? transactionsApi.update(id, input) : transactionsApi.create(input),
+      id ? apiClient.transactions.update(id, input) : apiClient.transactions.create(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
   })
 }
@@ -23,7 +22,7 @@ export function useSaveTransaction() {
 export function useDeleteTransaction() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => transactionsApi.remove(id),
+    mutationFn: (id: string) => apiClient.transactions.remove(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: transactionKeys.all })
       const previous = queryClient.getQueryData<Transaction[]>(transactionKeys.all)
@@ -42,7 +41,7 @@ export function useDeleteTransaction() {
 export function useImportTransactions() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (inputs: TransactionInput[]) => transactionsApi.importMany(inputs),
+    mutationFn: (inputs: TransactionInput[]) => apiClient.transactions.importMany(inputs),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
   })
 }

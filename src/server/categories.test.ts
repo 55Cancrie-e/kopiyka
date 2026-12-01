@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { categoriesApi, CategoryInUseError } from './categories'
+import { ApiError } from '@/shared/api/errors'
+import { categoriesApi } from './categories'
 import { transactionsApi } from './transactions'
 
 describe('categoriesApi.remove', () => {
@@ -19,8 +20,9 @@ describe('categoriesApi.remove', () => {
     })
 
     const error = await categoriesApi.remove(category.id).catch((e: unknown) => e)
-    expect(error).toBeInstanceOf(CategoryInUseError)
-    expect((error as CategoryInUseError).message).toMatch(/used by 1 transaction\./)
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 409, code: 'category_in_use', details: { count: 1 } })
+    expect((error as ApiError).message).toMatch(/used by 1 transaction\./)
     expect(await categoriesApi.list()).toHaveLength(1)
   })
 

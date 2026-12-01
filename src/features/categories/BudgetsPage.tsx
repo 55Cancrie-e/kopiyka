@@ -1,6 +1,6 @@
 import { Pencil, Plus } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import type { Category } from '@/api/types'
+import type { Category } from '@/shared/api'
 import { summarizeMonth } from '@/features/dashboard/stats'
 import { useTransactions } from '@/features/transactions/queries'
 import { cn } from '@/shared/lib/cn'

@@ -1,17 +1,12 @@
 /**
  * A tiny fake backend on top of localStorage. Every call is async and has a
  * small delay, so the UI is written exactly as it would be against a real API.
+ * Errors are thrown as `ApiError`, the same shape a real API client would produce.
  */
+import { ApiError } from '@/shared/api/errors'
 
 const PREFIX = 'kopiyka:v1:'
 const LATENCY_MS = import.meta.env.MODE === 'test' ? 0 : 250
-
-export class NotFoundError extends Error {
-  constructor(collection: string, id: string) {
-    super(`Could not find ${collection} item ${id}`)
-    this.name = 'NotFoundError'
-  }
-}
 
 export function simulateLatency(ms = LATENCY_MS): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms))
@@ -41,6 +36,10 @@ export function writeFlag(name: string): void {
   localStorage.setItem(PREFIX + name, '1')
 }
 
+function notFound(collection: string, id: string): ApiError {
+  return new ApiError(404, 'not_found', `Could not find ${collection} item ${id}`)
+}
+
 export function createRepository<T extends { id: string }>(name: string) {
   return {
     async list(): Promise<T[]> {
@@ -65,7 +64,7 @@ export function createRepository<T extends { id: string }>(name: string) {
       const items = readCollection<T>(name)
       const index = items.findIndex((item) => item.id === id)
       const current = items[index]
-      if (!current) throw new NotFoundError(name, id)
+      if (!current) throw notFound(name, id)
 
       const updated = { ...current, ...patch }
       items[index] = updated
@@ -76,7 +75,7 @@ export function createRepository<T extends { id: string }>(name: string) {
     async remove(id: string): Promise<void> {
       await simulateLatency()
       const items = readCollection<T>(name)
-      if (!items.some((item) => item.id === id)) throw new NotFoundError(name, id)
+      if (!items.some((item) => item.id === id)) throw notFound(name, id)
       writeCollection(
         name,
         items.filter((item) => item.id !== id),

@@ -1,14 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
-import { categoriesApi } from '@/api/categories'
-import type { Category, CategoryInput } from '@/api/types'
+import { apiClient, type Category, type CategoryInput } from '@/shared/api'
 
 export const categoryKeys = {
   all: ['categories'] as const,
 }
 
 export function useCategories() {
-  return useQuery({ queryKey: categoryKeys.all, queryFn: categoriesApi.list })
+  return useQuery({ queryKey: categoryKeys.all, queryFn: apiClient.categories.list })
 }
 
 /** Categories by id. Handy for looking up names and colours while rendering lists. */
@@ -21,7 +20,7 @@ export function useSaveCategory() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: CategoryInput }) =>
-      id ? categoriesApi.update(id, input) : categoriesApi.create(input),
+      id ? apiClient.categories.update(id, input) : apiClient.categories.create(input),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
   })
 }
@@ -29,7 +28,7 @@ export function useSaveCategory() {
 export function useDeleteCategory() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (id: string) => categoriesApi.remove(id),
+    mutationFn: (id: string) => apiClient.categories.remove(id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
   })
 }

@@ -1,5 +1,5 @@
 import { daysInMonth, shiftMonth, toIsoDate, toMonthKey } from '@/shared/lib/dates'
-import type { Category, Transaction, TransactionType } from './types'
+import type { Category, Transaction, TransactionType } from '@/shared/api/types'
 
 export function defaultCategories(): Category[] {
   const category = (

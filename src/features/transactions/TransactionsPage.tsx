@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import type { Transaction } from '@/api/types'
+import type { Transaction } from '@/shared/api'
 import { useCategories } from '@/features/categories/queries'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState, PageSkeleton, QueryError } from '@/shared/ui/feedback'

@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { Category } from '@/api/types'
+import type { Category } from '@/shared/api'
 import { Button } from '@/shared/ui/Button'
 import { Input, SegmentedControl, Select } from '@/shared/ui/form'
 import { hasActiveFilters, SORT_OPTIONS, type SortOrder, type TransactionFilters } from './filters'

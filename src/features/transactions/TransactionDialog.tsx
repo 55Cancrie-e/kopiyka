@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
-import type { Category, Transaction, TransactionInput } from '@/api/types'
+import type { Category, Transaction, TransactionInput } from '@/shared/api'
 import { todayIso } from '@/shared/lib/dates'
 import { toAmountInput } from '@/shared/lib/money'
 import { Button } from '@/shared/ui/Button'

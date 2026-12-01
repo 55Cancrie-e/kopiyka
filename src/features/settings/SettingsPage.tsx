@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
-import { resetData } from '@/api/db'
+import { apiClient } from '@/shared/api'
 import { CURRENCIES } from '@/shared/lib/money'
 import { THEMES, useSettings } from '@/shared/settings/store'
 import { Button } from '@/shared/ui/Button'
@@ -31,7 +31,7 @@ export function SettingsPage() {
   const [done, setDone] = useState<string | null>(null)
 
   const reset = useMutation({
-    mutationFn: (kind: ResetKind) => resetData({ withDemo: kind === 'demo' }),
+    mutationFn: (kind: ResetKind) => apiClient.data.reset({ withDemo: kind === 'demo' }),
     onSuccess: async (_, kind) => {
       await queryClient.invalidateQueries()
       setPending(null)

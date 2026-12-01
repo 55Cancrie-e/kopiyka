@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react'
-import type { Category, Transaction } from '@/api/types'
+import type { Category, Transaction } from '@/shared/api'
 import { formatDate } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { Money } from '@/shared/ui/Money'
