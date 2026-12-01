@@ -11,8 +11,7 @@ permissions:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  # Cancel outdated pull request runs, but never a deploy that is already running on main.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: true
 
 jobs:
   check:
@@ -31,29 +30,4 @@ jobs:
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm test
-
-      - name: Build for GitHub Pages
-        run: npm run build -- --base=/${{ github.event.repository.name }}/
-
-      # GitHub Pages has no SPA fallback, so serve the app for unknown paths too.
-      - run: cp dist/index.html dist/404.html
-
-      - uses: actions/upload-pages-artifact@v4
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-        with:
-          path: dist
-
-  deploy:
-    name: Deploy to GitHub Pages
-    needs: check
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - run: npm run build

@@ -28,16 +28,16 @@ your browser)
 
 ## Tech stack
 
-| Area         | Choice                                               |
-| ------------ | ---------------------------------------------------- |
-| UI           | React 19, TypeScript (strict), Tailwind CSS 4        |
-| Routing      | React Router, lazy-loaded routes                     |
-| Server state | TanStack Query                                       |
-| Client state | Zustand (UI preferences only)                        |
-| Forms        | React Hook Form + Zod                                |
-| Charts       | Recharts                                             |
-| Tests        | Vitest, Testing Library, user-event                  |
-| Tooling      | Vite, oxlint, Prettier, GitHub Actions, GitHub Pages |
+| Area         | Choice                                         |
+| ------------ | ---------------------------------------------- |
+| UI           | React 19, TypeScript (strict), Tailwind CSS 4  |
+| Routing      | React Router, lazy-loaded routes               |
+| Server state | TanStack Query                                 |
+| Client state | Zustand (UI preferences only)                  |
+| Forms        | React Hook Form + Zod                          |
+| Charts       | Recharts                                       |
+| Tests        | Vitest, Testing Library, user-event            |
+| Tooling      | Vite, oxlint, Prettier, GitHub Actions, Vercel |
 
 ## A few decisions
 
@@ -96,9 +96,9 @@ npm run dev
 
 ## Deployment
 
-Every push to `main` runs lint, formatting, type and test checks, then deploys to GitHub Pages.
-To deploy your own copy, enable Pages in the repository settings with **GitHub Actions** as the
-source.
+GitHub Actions runs lint, formatting, type checks, tests and a production build on every push and
+pull request. Vercel builds and deploys `main`. `vercel.json` sends every path to `index.html`, so
+client-side routes like `/transactions` also work when opened directly.
 
 ## What I would add next
 
