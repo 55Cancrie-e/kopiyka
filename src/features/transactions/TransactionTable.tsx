@@ -1,0 +1,89 @@
+import { Pencil } from 'lucide-react'
+import type { Category, Transaction } from '@/api/types'
+import { formatDate } from '@/shared/lib/dates'
+import { Button } from '@/shared/ui/Button'
+import { Money } from '@/shared/ui/Money'
+
+interface Props {
+  transactions: Transaction[]
+  categoriesById: Map<string, Category>
+  onEdit: (transaction: Transaction) => void
+}
+
+export function TransactionTable({ transactions, categoriesById, onEdit }: Props) {
+  return (
+    <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <table className="w-full text-sm">
+        <thead className="border-b border-line text-left text-muted">
+          <tr>
+            <th scope="col" className="px-4 py-3 font-medium">
+              Date
+            </th>
+            <th scope="col" className="px-4 py-3 font-medium">
+              Category
+            </th>
+            <th scope="col" className="hidden px-4 py-3 font-medium md:table-cell">
+              Note
+            </th>
+            <th scope="col" className="px-4 py-3 text-right font-medium">
+              Amount
+            </th>
+            <th scope="col" className="w-12 px-2 py-3">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-line">
+          {transactions.map((transaction) => {
+            const category = categoriesById.get(transaction.categoryId)
+            return (
+              <tr
+                key={transaction.id}
+                className="cursor-pointer hover:bg-sunken/60"
+                onClick={() => onEdit(transaction)}
+              >
+                <td className="px-4 py-3 whitespace-nowrap text-muted">
+                  {formatDate(transaction.date)}
+                </td>
+                <td className="px-4 py-3">
+                  <span className="flex items-center gap-2">
+                    <span
+                      aria-hidden
+                      className="size-2.5 shrink-0 rounded-full"
+                      style={{ background: category?.color ?? 'var(--muted)' }}
+                    />
+                    <span className="font-medium">{category?.name ?? 'Uncategorized'}</span>
+                  </span>
+                  {transaction.note && (
+                    <span className="mt-0.5 block pl-4.5 text-muted md:hidden">
+                      {transaction.note}
+                    </span>
+                  )}
+                </td>
+                <td className="hidden max-w-xs truncate px-4 py-3 text-muted md:table-cell">
+                  {transaction.note}
+                </td>
+                <td className="px-4 py-3 text-right font-medium whitespace-nowrap">
+                  <Money value={transaction.amount} type={transaction.type} />
+                </td>
+                <td className="px-2 py-2 text-right">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Edit ${category?.name ?? 'transaction'} on ${formatDate(transaction.date)}`}
+                    onClick={(event) => {
+                      event.stopPropagation()
+                      onEdit(transaction)
+                    }}
+                  >
+                    <Pencil className="size-4" aria-hidden />
+                  </Button>
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
+}
