@@ -1,8 +1,9 @@
 import { Outlet, ScrollRestoration } from 'react-router'
 import { AppHeader } from '@/widgets/app-header'
-import { useApplyTheme } from '@/app/useApplyTheme'
+import { useApplyTheme } from './useApplyTheme'
 
-export function Layout() {
+/** The frame around every page: header, main content and footer, plus theme and scroll handling. */
+export function RootLayout() {
   useApplyTheme()
 
   return (

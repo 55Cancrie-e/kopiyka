@@ -1,18 +1,7 @@
-import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
+import { isRouteErrorResponse, useRouteError } from 'react-router'
 import { Button } from '@/shared/ui/Button'
 
-export function NotFoundPage() {
-  return (
-    <div className="flex flex-col items-start gap-4 py-12">
-      <h1 className="text-3xl font-semibold">This page doesn't exist</h1>
-      <p className="text-muted">The link may be old, or there's a typo in the address.</p>
-      <Link to="/" className="font-medium text-brass underline underline-offset-4">
-        Go to the dashboard
-      </Link>
-    </div>
-  )
-}
-
+/** Catches a crash anywhere in the page tree and offers a reload instead of a blank screen. */
 export function RouteError() {
   const error = useRouteError()
   const message = isRouteErrorResponse(error)

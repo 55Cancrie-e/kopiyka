@@ -1,21 +1,26 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { type Transaction, useTransactions } from '@/entities/transaction'
 import { useCategories } from '@/entities/category'
+import { type Transaction, useTransactions } from '@/entities/transaction'
+import { TransactionDialog } from '@/features/transaction-editor'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
+import { Money } from '@/shared/ui/Money'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
 import { QueryError } from '@/shared/ui/QueryError'
-import { Money } from '@/shared/ui/Money'
+import { applyFilters, hasActiveFilters, paginate } from '../model/filters'
+import { useTransactionFilters } from '../model/useTransactionFilters'
 import { CsvActions } from './CsvActions'
-import { applyFilters, hasActiveFilters, paginate, PAGE_SIZE } from './filters'
-import { TransactionDialog } from '@/features/transaction-editor'
 import { TransactionFiltersBar } from './TransactionFiltersBar'
+import { TransactionsPagination } from './TransactionsPagination'
 import { TransactionTable } from './TransactionTable'
-import { useTransactionFilters } from './useTransactionFilters'
 
 type DialogState = { open: false } | { open: true; transaction: Transaction | null }
 
+/**
+ * Every transaction with filters in the address bar, totals for what is shown, CSV import and
+ * export, and paging. Clicking a row opens it for editing.
+ */
 export function TransactionsPage() {
   const transactionsQuery = useTransactions()
   const categoriesQuery = useCategories()
@@ -128,31 +133,12 @@ export function TransactionsPage() {
           />
 
           {page.pageCount > 1 && (
-            <nav aria-label="Pages" className="flex items-center justify-between gap-4 text-sm">
-              <p className="text-muted">
-                {(page.page - 1) * PAGE_SIZE + 1}–{Math.min(page.page * PAGE_SIZE, filtered.length)}{' '}
-                of {filtered.length}
-              </p>
-              <div className="flex items-center gap-2">
-                <Button
-                  size="sm"
-                  disabled={page.page <= 1}
-                  onClick={() => update({ page: page.page - 1 })}
-                >
-                  Previous
-                </Button>
-                <span className="px-1 text-muted">
-                  Page {page.page} of {page.pageCount}
-                </span>
-                <Button
-                  size="sm"
-                  disabled={page.page >= page.pageCount}
-                  onClick={() => update({ page: page.page + 1 })}
-                >
-                  Next
-                </Button>
-              </div>
-            </nav>
+            <TransactionsPagination
+              page={page.page}
+              pageCount={page.pageCount}
+              total={filtered.length}
+              onChange={(next) => update({ page: next })}
+            />
           )}
         </>
       )}

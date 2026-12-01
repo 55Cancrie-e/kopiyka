@@ -5,10 +5,10 @@ import { type Transaction, useImportTransactions } from '@/entities/transaction'
 import { todayIso } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
-import { parseTransactionsCsv, transactionsToCsv, type CsvImportResult } from './csv'
+import { parseTransactionsCsv, transactionsToCsv } from '../lib/csv'
+import { type ImportReport, ImportSummary } from './ImportSummary'
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024
-const MAX_ERRORS_SHOWN = 8
 
 interface Props {
   /** What is currently visible, so "Export" matches the filters. */
@@ -19,10 +19,10 @@ interface Props {
   canImport: boolean
 }
 
-type ImportReport =
-  | { kind: 'done'; imported: number; errors: CsvImportResult['errors'] }
-  | { kind: 'failed'; message: string }
-
+/**
+ * Import and Export CSV buttons. Export downloads what the filters show; import adds rows whose
+ * category already exists and reports the rows it skipped.
+ */
 export function CsvActions({ transactions, categories, categoriesById, canImport }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const importTransactions = useImportTransactions()
@@ -89,42 +89,5 @@ export function CsvActions({ transactions, categories, categoriesById, canImport
         </div>
       </Dialog>
     </>
-  )
-}
-
-function ImportSummary({ report }: { report: ImportReport }) {
-  if (report.kind === 'failed') {
-    return <p className="text-expense">Nothing was imported. {report.message}</p>
-  }
-
-  const { imported, errors } = report
-  return (
-    <div className="flex flex-col gap-3 text-sm">
-      <p className="text-base">
-        {imported === 0
-          ? 'Nothing was imported.'
-          : `Imported ${imported} ${imported === 1 ? 'transaction' : 'transactions'}.`}
-      </p>
-      {errors.length > 0 && (
-        <>
-          <p className="text-muted">
-            Skipped {errors.length} {errors.length === 1 ? 'row' : 'rows'}:
-          </p>
-          <ul className="flex flex-col gap-1 rounded-lg bg-sunken p-3">
-            {errors.slice(0, MAX_ERRORS_SHOWN).map((error) => (
-              <li key={error.line}>
-                <span className="font-medium">Line {error.line}:</span> {error.message}
-              </li>
-            ))}
-            {errors.length > MAX_ERRORS_SHOWN && (
-              <li className="text-muted">and {errors.length - MAX_ERRORS_SHOWN} more</li>
-            )}
-          </ul>
-          <p className="text-muted">
-            Expected columns: date, type, category, amount, note. Categories must already exist.
-          </p>
-        </>
-      )}
-    </div>
   )
 }

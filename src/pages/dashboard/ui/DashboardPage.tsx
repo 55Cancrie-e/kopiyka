@@ -1,32 +1,28 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
-import { CategoryDot, useCategories } from '@/entities/category'
-import {
-  monthlyTotals,
-  type MonthSummary,
-  summarizeMonth,
-  useTransactions,
-} from '@/entities/transaction'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import { useCategories } from '@/entities/category'
+import { monthlyTotals, summarizeMonth, useTransactions } from '@/entities/transaction'
 import { TransactionDialog } from '@/features/transaction-editor'
-import { currentMonth, formatMonth, isValidMonth, shiftMonth } from '@/shared/lib/dates'
+import { formatMonth, shiftMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
 import { QueryError } from '@/shared/ui/QueryError'
-import { Money } from '@/shared/ui/Money'
-import { ProgressBar } from '@/shared/ui/ProgressBar'
+import { useDashboardMonth } from '../model/useDashboardMonth'
 import { BalanceOverview } from './BalanceOverview'
-import { CategoryDonut, DailySpendingChart, MonthlyTrendChart } from './charts'
+import { BudgetList } from './BudgetList'
+import { DailySpendingChart } from './DailySpendingChart'
+import { MonthlyTrendChart } from './MonthlyTrendChart'
+import { Panel } from './Panel'
+import { SpendingBreakdown } from './SpendingBreakdown'
 
-const TOP_CATEGORIES = 6
-
+/**
+ * One month at a glance: balance, where the money went, daily spending, budgets and the
+ * six-month trend. The month is in the address, so it can be bookmarked.
+ */
 export function DashboardPage() {
-  const [params, setParams] = useSearchParams()
-  const thisMonth = currentMonth()
-  const requested = params.get('month') ?? ''
-  const month = isValidMonth(requested) && requested <= thisMonth ? requested : thisMonth
-
+  const { month, isCurrentMonth, goTo } = useDashboardMonth()
   const transactionsQuery = useTransactions()
   const categoriesQuery = useCategories()
   const [adding, setAdding] = useState(false)
@@ -38,9 +34,6 @@ export function DashboardPage() {
     [transactions, categories, month],
   )
   const trend = useMemo(() => monthlyTotals(transactions, month), [transactions, month])
-
-  const goTo = (target: string) =>
-    setParams(target === thisMonth ? {} : { month: target }, { replace: true })
 
   const failed = transactionsQuery.error ?? categoriesQuery.error
 
@@ -63,7 +56,7 @@ export function DashboardPage() {
             variant="ghost"
             size="icon"
             aria-label="Next month"
-            disabled={month >= thisMonth}
+            disabled={isCurrentMonth}
             onClick={() => goTo(shiftMonth(month, 1))}
           >
             <ChevronRight className="size-5" aria-hidden />
@@ -135,96 +128,5 @@ export function DashboardPage() {
 
       <TransactionDialog open={adding} categories={categories} onClose={() => setAdding(false)} />
     </div>
-  )
-}
-
-function Panel({
-  title,
-  action,
-  children,
-}: {
-  title: string
-  action?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
-      <div className="flex items-baseline justify-between gap-4">
-        <h2 className="font-semibold">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-function SpendingBreakdown({ summary }: { summary: MonthSummary }) {
-  const top = summary.byCategory.slice(0, TOP_CATEGORIES)
-  const rest = summary.byCategory.slice(TOP_CATEGORIES)
-  const restAmount = rest.reduce((sum, entry) => sum + entry.amount, 0)
-
-  if (summary.byCategory.length === 0) {
-    return <p className="text-sm text-muted">No expenses this month.</p>
-  }
-
-  return (
-    <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-center">
-      <figure aria-label="Expenses by category" className="w-full max-w-[220px] shrink-0">
-        <CategoryDonut data={summary.byCategory} />
-      </figure>
-      <ul className="flex w-full flex-col gap-2 text-sm">
-        {top.map((entry) => (
-          <li key={entry.categoryId} className="flex items-center gap-2.5">
-            <CategoryDot color={entry.color} />
-            <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-            <span className="w-10 text-right text-muted">{Math.round(entry.share * 100)}%</span>
-            <Money value={entry.amount} className="shrink-0 text-right font-medium" />
-          </li>
-        ))}
-        {restAmount > 0 && (
-          <li className="flex items-center gap-2.5 text-muted">
-            <span aria-hidden className="size-2.5 shrink-0 rounded-full bg-line" />
-            <span className="flex-1">
-              {rest.length} more {rest.length === 1 ? 'category' : 'categories'}
-            </span>
-            <Money value={restAmount} className="shrink-0 text-right" />
-          </li>
-        )}
-      </ul>
-    </div>
-  )
-}
-
-function BudgetList({ budgets }: { budgets: MonthSummary['budgets'] }) {
-  if (budgets.length === 0) {
-    return (
-      <p className="text-sm text-muted">
-        No limits set.{' '}
-        <Link to="/budgets" className="font-medium text-ink underline underline-offset-4">
-          Add a monthly limit
-        </Link>{' '}
-        to a category to track it here.
-      </p>
-    )
-  }
-
-  return (
-    <ul className="flex flex-col gap-4">
-      {budgets.map((budget) => (
-        <li key={budget.categoryId} className="flex flex-col gap-1.5">
-          <div className="flex items-baseline justify-between gap-3 text-sm">
-            <span className="font-medium">{budget.name}</span>
-            <span className={budget.ratio > 1 ? 'text-expense' : 'text-muted'}>
-              <Money value={budget.spent} /> of <Money value={budget.limit} />
-            </span>
-          </div>
-          <ProgressBar
-            value={budget.ratio}
-            color={budget.color}
-            label={`${budget.name}: ${Math.round(budget.ratio * 100)}% of the limit used`}
-          />
-        </li>
-      ))}
-    </ul>
   )
 }

@@ -11,6 +11,7 @@ interface Props {
   onEdit: (transaction: Transaction) => void
 }
 
+/** The transactions as a table. A row click or its pencil button opens the transaction for editing. */
 export function TransactionTable({ transactions, categoriesById, onEdit }: Props) {
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">

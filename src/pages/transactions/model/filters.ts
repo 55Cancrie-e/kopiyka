@@ -73,6 +73,7 @@ export function filtersToParams(filters: TransactionFilters): URLSearchParams {
   return params
 }
 
+/** True when anything narrows the list; sort and page do not count. */
 export function hasActiveFilters(filters: TransactionFilters): boolean {
   return Boolean(
     filters.type !== 'all' || filters.categoryId || filters.from || filters.to || filters.query,
@@ -86,6 +87,7 @@ const comparators: Record<SortOrder, (a: Transaction, b: Transaction) => number>
   'amount-asc': (a, b) => a.amount - b.amount,
 }
 
+/** The transactions that pass every filter, in the chosen order. */
 export function applyFilters(
   transactions: Transaction[],
   filters: TransactionFilters,
@@ -111,6 +113,7 @@ export function applyFilters(
     .sort(comparators[filters.sort])
 }
 
+/** One page of `items`. An out-of-range page is clamped to the nearest real one. */
 export function paginate<T>(items: T[], page: number, pageSize = PAGE_SIZE) {
   const pageCount = Math.max(1, Math.ceil(items.length / pageSize))
   const current = Math.min(Math.max(1, page), pageCount)

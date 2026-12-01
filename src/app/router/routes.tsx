@@ -1,12 +1,13 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
-import { NotFoundPage, RouteError } from './errors'
-import { Layout } from './Layout'
+import { NotFoundPage } from '@/pages/not-found'
+import { RootLayout } from '../layouts/RootLayout'
+import { RouteError } from './RouteError'
 
 export const routes: RouteObject[] = [
   {
     path: '/',
-    Component: Layout,
+    Component: RootLayout,
     ErrorBoundary: RouteError,
     HydrateFallback: PageSkeleton,
     children: [
@@ -14,13 +15,13 @@ export const routes: RouteObject[] = [
         index: true,
         // The dashboard pulls in the charting library, so it gets its own chunk.
         lazy: async () => ({
-          Component: (await import('@/features/dashboard/DashboardPage')).DashboardPage,
+          Component: (await import('@/pages/dashboard')).DashboardPage,
         }),
       },
       {
         path: 'transactions',
         lazy: async () => ({
-          Component: (await import('@/features/transactions/TransactionsPage')).TransactionsPage,
+          Component: (await import('@/pages/transactions')).TransactionsPage,
         }),
       },
       {
@@ -40,6 +41,7 @@ export const routes: RouteObject[] = [
   },
 ]
 
+/** Uses Vite's base URL, so the app also works when served from a sub-path. */
 export function createRouter() {
   return createBrowserRouter(routes, { basename: import.meta.env.BASE_URL })
 }
