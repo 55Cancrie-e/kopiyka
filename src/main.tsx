@@ -1,7 +1,10 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { initDb } from '@/api/db'
 import { App } from './App'
 import './index.css'
+
+initDb()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

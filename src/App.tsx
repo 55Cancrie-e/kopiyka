@@ -1,3 +1,16 @@
+import { QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
+import { RouterProvider } from 'react-router'
+import { createQueryClient } from '@/app/queryClient'
+import { createRouter } from '@/app/router'
+
 export function App() {
-  return <h1 className="p-8 text-2xl font-semibold">Kopiyka</h1>
+  const [queryClient] = useState(createQueryClient)
+  const [router] = useState(createRouter)
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>
+  )
 }

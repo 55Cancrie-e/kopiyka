@@ -1,0 +1,53 @@
+import { X } from 'lucide-react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { Button } from './Button'
+
+interface DialogProps {
+  open: boolean
+  onClose: () => void
+  title: string
+  children: ReactNode
+}
+
+/**
+ * Modal built on the native <dialog> element: focus trapping, Escape to close
+ * and the backdrop come from the browser.
+ */
+export function Dialog({ open, onClose, title, children }: DialogProps) {
+  const ref = useRef<HTMLDialogElement>(null)
+  const titleId = useId()
+
+  useEffect(() => {
+    const dialog = ref.current
+    if (!dialog) return
+    if (open && !dialog.open) dialog.showModal()
+    if (!open && dialog.open) dialog.close()
+  }, [open])
+
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby={titleId}
+      onClose={onClose}
+      onClick={(event) => {
+        // A click on the <dialog> itself (not its content) means the backdrop was clicked.
+        if (event.target === event.currentTarget) onClose()
+      }}
+      className="m-auto w-[min(100%-2rem,30rem)] rounded-2xl border border-line bg-surface p-0 text-ink"
+    >
+      {open && (
+        <div className="p-5 sm:p-6">
+          <div className="mb-5 flex items-start justify-between gap-4">
+            <h2 id={titleId} className="text-lg font-semibold">
+              {title}
+            </h2>
+            <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
+              <X className="size-4" aria-hidden />
+            </Button>
+          </div>
+          {children}
+        </div>
+      )}
+    </dialog>
+  )
+}

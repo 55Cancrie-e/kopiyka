@@ -12,6 +12,19 @@
       rel="stylesheet"
     />
     <title>Kopiyka</title>
+    <script>
+      // Apply the saved theme before the first paint to avoid a light flash in dark mode.
+      try {
+        var saved = JSON.parse(localStorage.getItem('kopiyka:v1:settings') || '{}').state || {}
+        var theme = saved.theme || 'system'
+        if (
+          theme === 'dark' ||
+          (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+        ) {
+          document.documentElement.classList.add('dark')
+        }
+      } catch (error) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

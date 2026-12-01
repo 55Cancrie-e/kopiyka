@@ -1,0 +1,31 @@
+import { cn } from '@/shared/lib/cn'
+
+interface ProgressBarProps {
+  /** 0..1, values above 1 are drawn full and marked as over the limit. */
+  value: number
+  color: string
+  label: string
+  className?: string
+}
+
+export function ProgressBar({ value, color, label, className }: ProgressBarProps) {
+  const over = value > 1
+  return (
+    <div
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(value * 100)}
+      className={cn('h-2 overflow-hidden rounded-full bg-sunken', className)}
+    >
+      <div
+        className="h-full rounded-full transition-[width] duration-500"
+        style={{
+          width: `${Math.min(value, 1) * 100}%`,
+          background: over ? 'var(--expense)' : color,
+        }}
+      />
+    </div>
+  )
+}
