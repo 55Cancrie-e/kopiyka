@@ -16,6 +16,7 @@ interface DialogProps {
 export function Dialog({ open, onClose, title, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  const pressedBackdrop = useRef(false)
 
   useEffect(() => {
     const dialog = ref.current
@@ -33,9 +34,14 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
       ref={ref}
       aria-labelledby={titleId}
       onClose={onClose}
+      onPointerDown={(event) => {
+        pressedBackdrop.current = event.target === event.currentTarget
+      }}
       onClick={(event) => {
         // A click on the <dialog> itself (not its content) means the backdrop was clicked.
-        if (event.target === event.currentTarget) onClose()
+        // Selecting text in a field and releasing outside must not close the form.
+        if (pressedBackdrop.current && event.target === event.currentTarget) onClose()
+        pressedBackdrop.current = false
       }}
       className="m-auto w-[min(100%-2rem,30rem)] rounded-2xl border border-line bg-surface p-0 text-ink"
     >
