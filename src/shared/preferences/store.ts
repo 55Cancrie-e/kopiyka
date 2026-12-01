@@ -4,6 +4,7 @@ import { CURRENCIES, type Currency } from '@/shared/lib/money'
 
 /** `system` follows the OS light or dark setting. */
 export const THEMES = ['light', 'dark', 'system'] as const
+/** The theme the user picked; `system` is resolved to light or dark when applied. */
 export type ThemePreference = (typeof THEMES)[number]
 
 interface SettingsState {

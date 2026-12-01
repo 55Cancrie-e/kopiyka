@@ -35,9 +35,9 @@ Two folders sit outside the layers on purpose:
 ## Pages first
 
 Code used by one page lives inside that page, in `pages/<name>/ui`, `model` or `lib`. It moves down
-to `widgets/` or `features/` only when a second page needs it. This keeps the lower layers small and
-means every slice there has more than one user. Steiger flags a slice with a single user
-(`fsd/insignificant-slice`) to keep it that way.
+to `widgets/` or `features/` only when a second page needs it. This keeps the lower layers small:
+every slice there is used by more than one page, or by the app layer (the header is used only by the
+root layout). Steiger flags a slice with a single user anywhere else (`fsd/insignificant-slice`).
 
 When something does move:
 
@@ -67,9 +67,11 @@ component → entity hook (TanStack Query) → apiClient (shared/api) → src/se
 ```
 
 - `shared/api/types.ts` is the contract between the app and its data source.
-- `shared/api/client.ts` is the only module that knows where data comes from.
-- Every failure reaches the UI as an `ApiError` with an HTTP-like `status`, a `code` for code to
-  branch on and a `message` ready to show.
+- `shared/api/client.ts` is the only part of the app that calls `src/server`. The other one is
+  `main.tsx`, which seeds demo data on the first visit. A lint rule (`no-restricted-imports` in
+  `.oxlintrc.json`) rejects any other import of `@/server`; tests may use it to seed data.
+- Errors the backend raises reach the UI as an `ApiError` with an HTTP-like `status`, a `code` for
+  code to branch on and a `message` ready to show.
 - Server state lives in TanStack Query. Zustand (`shared/preferences`) only holds the theme and
   currency.
 
@@ -99,7 +101,8 @@ For readers who think in atomic design:
 
 1. Add `shared/api/http.ts`, a `fetch` wrapper that turns error responses into `ApiError`.
 2. Switch the inside of `shared/api/client.ts` to HTTP calls.
-3. Turn `src/server` into mock request handlers (for example with MSW) for tests and the demo.
+3. Turn `src/server` into mock request handlers (for example with MSW) for tests and the demo, and
+   move the first-visit seeding in `main.tsx` there too.
 4. Move filtering and paging of transactions to query parameters, so the server does that work.
 
 Entity hooks and pages keep calling the same methods.

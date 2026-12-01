@@ -14,6 +14,7 @@ const sizes = {
   icon: 'size-9 justify-center',
 } as const
 
+/** Every native `<button>` prop, plus the look. */
 export type ButtonProps = ComponentProps<'button'> & {
   /** `primary` for the main action on a screen, `danger` for destructive ones. Defaults to `secondary`. */
   variant?: keyof typeof variants

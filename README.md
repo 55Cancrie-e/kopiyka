@@ -47,7 +47,8 @@ your browser)
   functions with a small delay, and the app reaches it only through `apiClient` in `shared/api`.
   The UI talks to it through TanStack Query exactly as it would to a real backend, so loading
   states, cache invalidation and optimistic updates are real. Errors arrive as one `ApiError`
-  type. Swapping in a server means changing `shared/api/client.ts` only.
+  type. Swapping in a server means changing `shared/api/client.ts` and the demo-data seeding in
+  `main.tsx`; a lint rule stops anything else from importing the fake backend.
 - **Server state and UI state are kept apart.** Transactions and categories go through TanStack
   Query; Zustand only holds the theme and currency.
 - **Feature-Sliced Design, pages first.** Layers with a one-way import rule and a public API per
@@ -120,7 +121,7 @@ client-side routes like `/transactions` also work when opened directly.
 
 ## What I would add next
 
-- A real backend: only `shared/api/client.ts` would change, `src/server` becomes mock handlers
+- A real backend: `shared/api/client.ts` switches to HTTP and `src/server` becomes mock handlers
 - Sign-in, with a session entity and a route guard (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))
 - Recurring transactions such as rent and subscriptions
 - Ukrainian translation

@@ -1,5 +1,7 @@
+/** Every transaction and category is one or the other. */
 export type TransactionType = 'income' | 'expense'
 
+/** A spending or income category, as the backend stores it. */
 export interface Category {
   id: string
   name: string
@@ -10,8 +12,10 @@ export interface Category {
   budget: number | null
 }
 
+/** What the app sends to create or update a category; the backend assigns `id`. */
 export type CategoryInput = Omit<Category, 'id'>
 
+/** One income or expense entry, as the backend stores it. */
 export interface Transaction {
   id: string
   type: TransactionType
@@ -24,4 +28,5 @@ export interface Transaction {
   createdAt: string
 }
 
+/** What the app sends to create or update a transaction; the backend adds `id` and `createdAt`. */
 export type TransactionInput = Omit<Transaction, 'id' | 'createdAt'>
