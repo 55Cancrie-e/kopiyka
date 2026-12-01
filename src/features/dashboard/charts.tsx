@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Pie, PieChart, Tooltip, XAxis, YAxis } from 'recharts'
-import { useCurrency } from '@/shared/settings/store'
+import { useCurrency } from '@/shared/preferences'
 import { formatShortMonth } from '@/shared/lib/dates'
 import { formatCompactMoney, formatMoney } from '@/shared/lib/money'
 import type { CategorySpending, MonthSummary, MonthTotals } from './stats'

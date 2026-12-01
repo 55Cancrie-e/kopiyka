@@ -64,7 +64,7 @@ export function TransactionTable({ transactions, categoriesById, onEdit }: Props
                   {transaction.note}
                 </td>
                 <td className="px-3 py-3 text-right font-medium whitespace-nowrap sm:px-4">
-                  <Money value={transaction.amount} type={transaction.type} />
+                  <Money value={transaction.amount} tone={transaction.type} />
                 </td>
                 <td className="px-2 py-2 text-right">
                   <Button

@@ -1,4 +1,4 @@
-import { useCurrency } from '@/shared/settings/store'
+import { useCurrency } from '@/shared/preferences'
 import { cn } from '@/shared/lib/cn'
 import { formatMoney } from '@/shared/lib/money'
 import { Money } from '@/shared/ui/Money'

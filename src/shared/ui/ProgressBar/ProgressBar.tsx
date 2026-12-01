@@ -3,11 +3,14 @@ import { cn } from '@/shared/lib/cn'
 interface ProgressBarProps {
   /** 0..1, values above 1 are drawn full and marked as over the limit. */
   value: number
+  /** Bar colour while under the limit. Over the limit it turns the expense colour. */
   color: string
+  /** Accessible name, e.g. the category the bar belongs to. */
   label: string
   className?: string
 }
 
+/** A thin progress bar for budgets. Screen readers hear the percentage and whether it is over the limit. */
 export function ProgressBar({ value, color, label, className }: ProgressBarProps) {
   const over = value > 1
   return (

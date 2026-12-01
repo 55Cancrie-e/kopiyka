@@ -15,10 +15,13 @@ const sizes = {
 } as const
 
 export type ButtonProps = ComponentProps<'button'> & {
+  /** `primary` for the main action on a screen, `danger` for destructive ones. Defaults to `secondary`. */
   variant?: keyof typeof variants
+  /** `icon` makes a round button for a single icon; give it an `aria-label`. */
   size?: keyof typeof sizes
 }
 
+/** The pill-shaped button used everywhere. Defaults to `type="button"` so it never submits a form by accident. */
 export function Button({
   variant = 'secondary',
   size = 'md',

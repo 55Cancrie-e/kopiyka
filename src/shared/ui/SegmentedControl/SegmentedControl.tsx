@@ -1,47 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
 import { cn } from '@/shared/lib/cn'
-import { describedBy } from './describedBy'
-
-const controlClass =
-  'h-10 w-full rounded-lg border border-line bg-surface px-3 text-ink placeholder:text-muted/70 aria-invalid:border-expense disabled:opacity-60'
-
-export function Input({ className, ...props }: ComponentProps<'input'>) {
-  return <input className={cn(controlClass, className)} {...props} />
-}
-
-export function Select({ className, ...props }: ComponentProps<'select'>) {
-  return <select className={cn(controlClass, 'pr-8', className)} {...props} />
-}
-
-interface FieldProps {
-  label: string
-  htmlFor: string
-  error?: string
-  hint?: string
-  className?: string
-  children: ReactNode
-}
-
-/** Label, control and a message underneath. Pass `aria-describedby={describedBy(id)}` to the control. */
-export function Field({ label, htmlFor, error, hint, className, children }: FieldProps) {
-  return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={htmlFor} className="text-sm font-medium">
-        {label}
-      </label>
-      {children}
-      {error ? (
-        <p id={describedBy(htmlFor)} className="text-sm text-expense">
-          {error}
-        </p>
-      ) : hint ? (
-        <p id={describedBy(htmlFor)} className="text-sm text-muted">
-          {hint}
-        </p>
-      ) : null}
-    </div>
-  )
-}
 
 interface SegmentedOption<T extends string> {
   value: T
@@ -49,16 +6,22 @@ interface SegmentedOption<T extends string> {
 }
 
 interface SegmentedControlProps<T extends string> {
+  /** Radio group name; must be unique on the page. */
   name: string
+  /** Group label. Read by screen readers even when hidden. */
   legend: string
   options: SegmentedOption<T>[]
   value: T
   onChange: (value: T) => void
   disabled?: boolean
+  /** Hide the legend visually when the options speak for themselves. */
   hideLegend?: boolean
 }
 
-/** A radio group that looks like a pill switch. */
+/**
+ * A radio group that looks like a pill switch. Real radio inputs underneath, so arrow keys
+ * and screen readers work without extra code.
+ */
 export function SegmentedControl<T extends string>({
   name,
   legend,

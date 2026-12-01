@@ -1,6 +1,6 @@
 import { NavLink, Outlet, ScrollRestoration } from 'react-router'
 import { cn } from '@/shared/lib/cn'
-import { useApplyTheme } from '@/shared/settings/useApplyTheme'
+import { useApplyTheme } from '@/app/useApplyTheme'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', end: true },

@@ -1,10 +1,12 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
-import { Button } from './Button'
+import { Button } from '../Button'
 
 interface DialogProps {
   open: boolean
+  /** Called on Escape, the close button and a click on the backdrop. */
   onClose: () => void
+  /** Shown as the heading and used as the dialog's accessible name. */
   title: string
   children: ReactNode
 }

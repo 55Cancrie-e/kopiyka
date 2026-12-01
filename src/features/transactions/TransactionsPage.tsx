@@ -3,7 +3,9 @@ import { useMemo, useState } from 'react'
 import type { Transaction } from '@/shared/api'
 import { useCategories } from '@/features/categories/queries'
 import { Button } from '@/shared/ui/Button'
-import { EmptyState, PageSkeleton, QueryError } from '@/shared/ui/feedback'
+import { EmptyState } from '@/shared/ui/EmptyState'
+import { PageSkeleton } from '@/shared/ui/PageSkeleton'
+import { QueryError } from '@/shared/ui/QueryError'
 import { Money } from '@/shared/ui/Money'
 import { CsvActions } from './CsvActions'
 import { applyFilters, hasActiveFilters, paginate, PAGE_SIZE } from './filters'
@@ -109,12 +111,12 @@ export function TransactionsPage() {
             <p className="flex gap-4">
               {filters.type !== 'expense' && (
                 <span>
-                  In <Money value={totals.income} type="income" className="font-medium" />
+                  In <Money value={totals.income} tone="income" className="font-medium" />
                 </span>
               )}
               {filters.type !== 'income' && (
                 <span>
-                  Out <Money value={totals.expense} type="expense" className="font-medium" />
+                  Out <Money value={totals.expense} tone="expense" className="font-medium" />
                 </span>
               )}
             </p>

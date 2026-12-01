@@ -1,5 +1,5 @@
 import { createBrowserRouter, type RouteObject } from 'react-router'
-import { PageSkeleton } from '@/shared/ui/feedback'
+import { PageSkeleton } from '@/shared/ui/PageSkeleton'
 import { NotFoundPage, RouteError } from './errors'
 import { Layout } from './Layout'
 

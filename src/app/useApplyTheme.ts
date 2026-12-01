@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useSettings } from './store'
+import { useSettings } from '@/shared/preferences'
 
 /** Keeps the `dark` class on <html> in sync with the setting and the OS preference. */
 export function useApplyTheme() {

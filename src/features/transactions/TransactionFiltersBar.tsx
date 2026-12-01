@@ -2,7 +2,9 @@ import { Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
 import type { Category } from '@/shared/api'
 import { Button } from '@/shared/ui/Button'
-import { Input, SegmentedControl, Select } from '@/shared/ui/form'
+import { Input } from '@/shared/ui/Input'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
+import { Select } from '@/shared/ui/Select'
 import { hasActiveFilters, SORT_OPTIONS, type SortOrder, type TransactionFilters } from './filters'
 
 interface Props {

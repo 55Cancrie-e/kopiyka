@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { CURRENCIES, type Currency } from '@/shared/lib/money'
 
+/** `system` follows the OS light or dark setting. */
 export const THEMES = ['light', 'dark', 'system'] as const
 export type ThemePreference = (typeof THEMES)[number]
 
@@ -12,11 +13,13 @@ interface SettingsState {
   setTheme: (theme: ThemePreference) => void
 }
 
+/** localStorage key. index.html reads it too, to set the theme before the first paint. */
 export const SETTINGS_STORAGE_KEY = 'kopiyka:v1:settings'
 
 const isOneOf = <T extends string>(options: readonly T[], value: unknown): value is T =>
   typeof value === 'string' && (options as readonly string[]).includes(value)
 
+/** The user's currency and theme, saved in localStorage. */
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
@@ -41,4 +44,5 @@ export const useSettings = create<SettingsState>()(
   ),
 )
 
+/** The chosen currency. Subscribes to that field only, so theme changes do not re-render money. */
 export const useCurrency = () => useSettings((state) => state.currency)

@@ -2,10 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 import { apiClient } from '@/shared/api'
 import { CURRENCIES } from '@/shared/lib/money'
-import { THEMES, useSettings } from '@/shared/settings/store'
+import { THEMES, useSettings } from '@/shared/preferences'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
-import { SegmentedControl } from '@/shared/ui/form'
+import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 
 const THEME_LABELS = { light: 'Light', dark: 'Dark', system: 'Match system' } as const
 
