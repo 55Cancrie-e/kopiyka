@@ -60,6 +60,20 @@
   dialog::backdrop {
     background: rgb(18 26 28 / 0.45);
   }
+
+  /* iOS Safari sizes native date inputs to fit the longest date and ignores
+     `width: 100%`, so they spill out of narrow grid cells. Without the native
+     look the input takes the width we give it and still opens the date wheel. */
+  @supports (-webkit-touch-callout: none) {
+    input[type='date'] {
+      appearance: none;
+      min-width: 0;
+    }
+
+    input[type='date']::-webkit-date-and-time-value {
+      text-align: start;
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
