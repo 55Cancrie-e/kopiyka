@@ -66,6 +66,10 @@ describe('applyFilters', () => {
     expect(run({ categoryId: 'deleted' })).toHaveLength(3)
   })
 
+  it('ignores a category that does not match the type filter', () => {
+    expect(run({ type: 'income', categoryId: 'food' })).toEqual([salary])
+  })
+
   it('filters by an inclusive date range', () => {
     expect(run({ from: '2026-11-05', to: '2026-11-12' })).toEqual([groceries, salary])
   })

@@ -41,7 +41,11 @@ export function TransactionFiltersBar({ filters, categories, onChange, onReset }
         <label className="col-span-2 flex flex-col gap-1 text-sm sm:w-48">
           <span className="text-muted">Category</span>
           <Select
-            value={filters.categoryId ?? ''}
+            value={
+              visibleCategories.some((category) => category.id === filters.categoryId)
+                ? (filters.categoryId ?? '')
+                : ''
+            }
             onChange={(event) => onChange({ categoryId: event.target.value || null })}
           >
             <option value="">All categories</option>

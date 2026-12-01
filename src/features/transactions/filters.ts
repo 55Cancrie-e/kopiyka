@@ -91,9 +91,11 @@ export function applyFilters(
   categoriesById: Map<string, Category>,
 ): Transaction[] {
   const query = filters.query.toLowerCase()
-  // A category id from an old link may no longer exist; ignore it instead of showing nothing.
+  // A category from an old link may be gone, or may not match the type filter.
+  // Ignore it instead of showing an empty list.
+  const category = filters.categoryId ? categoriesById.get(filters.categoryId) : undefined
   const categoryId =
-    filters.categoryId && categoriesById.has(filters.categoryId) ? filters.categoryId : null
+    category && (filters.type === 'all' || category.type === filters.type) ? category.id : null
 
   return transactions
     .filter((t) => filters.type === 'all' || t.type === filters.type)
