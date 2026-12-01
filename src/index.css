@@ -1,0 +1,72 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --font-sans: 'Onest', ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-brass: var(--brass);
+  --color-brass-ink: var(--brass-ink);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
+}
+
+:root {
+  --paper: #eef1ec;
+  --surface: #ffffff;
+  --sunken: #e3e8e2;
+  --line: #d3dad3;
+  --ink: #1d2a2e;
+  --muted: #5d6c6e;
+  --brass: #b8862b;
+  --brass-ink: #1d2a2e;
+  --income: #2f7d5b;
+  --expense: #b8443b;
+
+  color-scheme: light;
+}
+
+.dark {
+  --paper: #121a1c;
+  --surface: #192326;
+  --sunken: #0e1517;
+  --line: #2a373a;
+  --ink: #e4ebe7;
+  --muted: #93a3a3;
+  --brass: #d9a441;
+  --brass-ink: #121a1c;
+  --income: #5cb98d;
+  --expense: #e47a6f;
+
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    font-feature-settings: 'tnum' 1;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brass;
+  }
+
+  dialog::backdrop {
+    background: rgb(18 26 28 / 0.45);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
