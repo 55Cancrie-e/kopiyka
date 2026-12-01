@@ -28,27 +28,31 @@ your browser)
 
 ## Tech stack
 
-| Area         | Choice                                         |
-| ------------ | ---------------------------------------------- |
-| UI           | React 19, TypeScript (strict), Tailwind CSS 4  |
-| Routing      | React Router, lazy-loaded routes               |
-| Server state | TanStack Query                                 |
-| Client state | Zustand (UI preferences only)                  |
-| Forms        | React Hook Form + Zod                          |
-| Charts       | Recharts                                       |
-| Tests        | Vitest, Testing Library, user-event            |
-| Tooling      | Vite, oxlint, Prettier, GitHub Actions, Vercel |
+| Area         | Choice                                                  |
+| ------------ | ------------------------------------------------------- |
+| UI           | React 19, TypeScript (strict), Tailwind CSS 4           |
+| Routing      | React Router, lazy-loaded routes                        |
+| Server state | TanStack Query                                          |
+| Client state | Zustand (UI preferences only)                           |
+| Forms        | React Hook Form + Zod                                   |
+| Charts       | Recharts                                                |
+| Tests        | Vitest, Testing Library, user-event                     |
+| Tooling      | Vite, oxlint, Steiger, Prettier, GitHub Actions, Vercel |
 
 ## A few decisions
 
 - **Money is stored as integers in minor units** (kopiyky, cents). `0.1 + 0.2` never shows up in a
   balance, and parsing user input like `1 234,50` happens in one tested function.
-- **A fake API instead of state in components.** `src/api` wraps `localStorage` in async functions
-  with a small delay. The UI talks to it through TanStack Query exactly as it would to a real
-  backend, so loading states, cache invalidation and optimistic updates are real. Swapping in a
-  server means rewriting `src/api` only.
+- **A fake API instead of state in components.** `src/server` wraps `localStorage` in async
+  functions with a small delay, and the app reaches it only through `apiClient` in `shared/api`.
+  The UI talks to it through TanStack Query exactly as it would to a real backend, so loading
+  states, cache invalidation and optimistic updates are real. Errors arrive as one `ApiError`
+  type. Swapping in a server means changing `shared/api/client.ts` only.
 - **Server state and UI state are kept apart.** Transactions and categories go through TanStack
   Query; Zustand only holds the theme and currency.
+- **Feature-Sliced Design, pages first.** Layers with a one-way import rule and a public API per
+  slice, enforced by a linter. Code moves out of a page only when a second page needs it, so
+  shared layers stay small. One component per file.
 - **The URL is the source of truth for filters**, parsed and validated in `filters.ts`. Garbage in
   the query string falls back to defaults instead of breaking the page.
 - **Native `<dialog>`** for modals: focus trapping, Escape and the backdrop come from the browser.
@@ -59,20 +63,34 @@ your browser)
 
 ## Project structure
 
+The code follows [Feature-Sliced Design](https://feature-sliced.design): layers that may only import
+from the layers below them, checked by Steiger in `npm run lint`. Code used by one page stays in
+that page until a second one needs it. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the
+rules and where new code goes.
+
 ```
 src/
-  api/            fake backend: storage, demo data, transactions and categories
-  app/            router, layout, error pages
+  app/          router, query client, root layout, global styles
+  pages/
+    dashboard/    month overview, charts, budgets summary
+    transactions/ table, filters in the URL, CSV import and export
+    budgets/      category list with limits, category form
+    settings/     currency, theme, demo data and reset
+    not-found/
+  widgets/
+    app-header/   logo and navigation
   features/
-    dashboard/    monthly stats and charts
-    transactions/ table, filters, form, CSV
-    categories/   budgets page and category form
-    settings/     settings page
+    transaction-editor/ add / edit transaction dialog (dashboard and transactions)
+  entities/
+    transaction/  types, data hooks, month statistics
+    category/     types, data hooks, colour palette, category dot
   shared/
-    lib/          money, dates and other helpers
-    settings/     persisted UI preferences
-    ui/           buttons, form controls, dialog, feedback states
-  test/           test setup, fixtures and render helpers
+    api/          API contract types, ApiError, apiClient
+    ui/           one folder per component: Button, Dialog, Field, Money…
+    lib/          money, dates, accessibility helpers
+    preferences/  persisted theme and currency
+  server/       fake backend on localStorage (stands in for a real API)
+  test/         test setup, fixtures and render helpers
 ```
 
 ## Getting started
@@ -102,7 +120,8 @@ client-side routes like `/transactions` also work when opened directly.
 
 ## What I would add next
 
-- A real backend (the `src/api` layer is the only part that would change)
+- A real backend: only `shared/api/client.ts` would change, `src/server` becomes mock handlers
+- Sign-in, with a session entity and a route guard (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))
 - Recurring transactions such as rent and subscriptions
 - Ukrainian translation
 - Offline support as a PWA

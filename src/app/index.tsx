@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useState } from 'react'
 import { RouterProvider } from 'react-router'
-import { createQueryClient } from './providers/queryClient'
+import { createQueryClient } from './query/queryClient'
 import { createRouter } from './router/routes'
 
 /** The app root: one query client and one router for the app's lifetime. */
