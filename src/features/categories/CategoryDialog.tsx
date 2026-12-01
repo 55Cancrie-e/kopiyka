@@ -74,7 +74,7 @@ function CategoryForm({
       <Field label="Name" htmlFor="category-name" error={errors.name?.message}>
         <Input
           id="category-name"
-          autoFocus
+          data-autofocus
           autoComplete="off"
           maxLength={30}
           aria-invalid={Boolean(errors.name)}

@@ -121,7 +121,7 @@ function TransactionForm({
             inputMode="decimal"
             autoComplete="off"
             placeholder="0.00"
-            autoFocus
+            data-autofocus
             aria-invalid={Boolean(errors.amount)}
             aria-describedby={describedBy('amount')}
             {...register('amount')}

@@ -11,7 +11,7 @@ interface DialogProps {
 
 /**
  * Modal built on the native <dialog> element: focus trapping, Escape to close
- * and the backdrop come from the browser.
+ * and the backdrop come from the browser. Mark the first field with `data-autofocus`.
  */
 export function Dialog({ open, onClose, title, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -20,7 +20,11 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
   useEffect(() => {
     const dialog = ref.current
     if (!dialog) return
-    if (open && !dialog.open) dialog.showModal()
+    if (open && !dialog.open) {
+      dialog.showModal()
+      // React's autoFocus runs before the dialog is shown, so focus the marked field here.
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+    }
     if (!open && dialog.open) dialog.close()
   }, [open])
 
