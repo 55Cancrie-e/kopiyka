@@ -1,18 +1,23 @@
-import { Pencil, Plus } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
-import { type Category, CategoryDot, useCategories } from '@/entities/category'
+import { Plus } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { type Category, useCategories } from '@/entities/category'
 import { summarizeMonth, useTransactions } from '@/entities/transaction'
-import { cn } from '@/shared/lib/cn'
 import { currentMonth, formatMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
 import { QueryError } from '@/shared/ui/QueryError'
-import { Money } from '@/shared/ui/Money'
-import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { CategoryDialog } from './CategoryDialog'
+import { CategoryName } from './CategoryName'
+import { CategorySection } from './CategorySection'
+import { EditCategoryButton } from './EditCategoryButton'
+import { ExpenseRow } from './ExpenseRow'
 
 type DialogState = { open: false } | { open: true; category: Category | null }
 
+/**
+ * Expense categories with this month's spending against their limits, and income categories.
+ * Categories are added, edited and deleted here.
+ */
 export function BudgetsPage() {
   const categoriesQuery = useCategories()
   const transactionsQuery = useTransactions()
@@ -79,7 +84,7 @@ export function BudgetsPage() {
               .map((category) => (
                 <li key={category.id} className="flex items-center gap-3 px-4 py-3">
                   <CategoryName category={category} />
-                  <EditButton
+                  <EditCategoryButton
                     category={category}
                     onClick={() => setDialog({ open: true, category })}
                   />
@@ -97,95 +102,5 @@ export function BudgetsPage() {
         onClose={() => setDialog({ open: false })}
       />
     </div>
-  )
-}
-
-function CategorySection({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section aria-labelledby={`section-${title}`} className="flex flex-col gap-3">
-      <h2 id={`section-${title}`} className="text-lg font-semibold">
-        {title}
-      </h2>
-      <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface">
-        {children}
-      </ul>
-    </section>
-  )
-}
-
-function CategoryName({ category }: { category: Category }) {
-  return (
-    <span className="flex min-w-0 flex-1 items-center gap-2.5">
-      <CategoryDot color={category.color} size="md" />
-      <span className="truncate font-medium">{category.name}</span>
-    </span>
-  )
-}
-
-function EditButton({ category, onClick }: { category: Category; onClick: () => void }) {
-  return (
-    <Button variant="ghost" size="icon" aria-label={`Edit ${category.name}`} onClick={onClick}>
-      <Pencil className="size-4" aria-hidden />
-    </Button>
-  )
-}
-
-function ExpenseRow({
-  category,
-  spent,
-  onEdit,
-}: {
-  category: Category
-  spent: number
-  onEdit: () => void
-}) {
-  const limit = category.budget
-  const ratio = limit ? spent / limit : 0
-  const left = limit ? limit - spent : 0
-
-  return (
-    <li className="flex flex-col gap-2.5 px-4 py-3">
-      <div className="flex items-center gap-3">
-        <CategoryName category={category} />
-        <span className="text-sm text-muted">
-          <Money value={spent} className="font-medium text-ink" />
-          {limit ? (
-            <>
-              {' '}
-              of <Money value={limit} />
-            </>
-          ) : (
-            ' spent, no limit'
-          )}
-        </span>
-        <EditButton category={category} onClick={onEdit} />
-      </div>
-      {limit ? (
-        <div className="flex items-center gap-3 pr-12">
-          <ProgressBar
-            value={ratio}
-            color={category.color}
-            label={`${category.name} budget used`}
-            className="flex-1"
-          />
-          <span
-            className={cn(
-              'w-32 shrink-0 text-right text-sm',
-              ratio > 1 ? 'text-expense' : 'text-muted',
-            )}
-          >
-            {left >= 0 ? (
-              <>
-                <Money value={left} /> left
-              </>
-            ) : (
-              <>
-                <Money value={-left} /> over
-              </>
-            )}
-          </span>
-        </div>
-      ) : null}
-    </li>
   )
 }

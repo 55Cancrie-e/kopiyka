@@ -49,4 +49,5 @@ export function createCategorySchema(existing: Category[], editingId?: string) {
     }))
 }
 
+/** What the category form holds while editing: the budget is still the text the user typed. */
 export type CategoryFormValues = z.input<ReturnType<typeof createCategorySchema>>

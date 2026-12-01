@@ -9,45 +9,29 @@ import {
   useDeleteCategory,
   useSaveCategory,
 } from '@/entities/category'
+import { describedBy } from '@/shared/lib/a11y'
 import { cn } from '@/shared/lib/cn'
 import { toAmountInput } from '@/shared/lib/money'
 import { Button } from '@/shared/ui/Button'
-import { Dialog } from '@/shared/ui/Dialog'
-import { describedBy } from '@/shared/lib/a11y'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { createCategorySchema, type CategoryFormValues } from './schema'
+import { createCategorySchema, type CategoryFormValues } from '../model/categorySchema'
 
-interface CategoryDialogProps {
-  open: boolean
-  onClose: () => void
+interface CategoryFormProps {
   category?: Category | null
   categories: Category[]
   /** A category with transactions can't switch between income and expense. */
   inUse: boolean
+  /** Called after a successful save or delete, and on Cancel. */
+  onDone: () => void
 }
 
-export function CategoryDialog({
-  open,
-  onClose,
-  category,
-  categories,
-  inUse,
-}: CategoryDialogProps) {
-  return (
-    <Dialog open={open} onClose={onClose} title={category ? 'Edit category' : 'Add category'}>
-      <CategoryForm category={category} categories={categories} inUse={inUse} onDone={onClose} />
-    </Dialog>
-  )
-}
-
-function CategoryForm({
-  category,
-  categories,
-  inUse,
-  onDone,
-}: Omit<CategoryDialogProps, 'open' | 'onClose'> & { onDone: () => void }) {
+/**
+ * Name, type, colour and monthly limit of a category. The limit only exists for expenses.
+ * Deleting fails with the server's explanation while transactions still use the category.
+ */
+export function CategoryForm({ category, categories, inUse, onDone }: CategoryFormProps) {
   const save = useSaveCategory()
   const remove = useDeleteCategory()
   const schema = useMemo(

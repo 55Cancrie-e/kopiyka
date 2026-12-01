@@ -26,13 +26,13 @@ export const routes: RouteObject[] = [
       {
         path: 'budgets',
         lazy: async () => ({
-          Component: (await import('@/features/categories/BudgetsPage')).BudgetsPage,
+          Component: (await import('@/pages/budgets')).BudgetsPage,
         }),
       },
       {
         path: 'settings',
         lazy: async () => ({
-          Component: (await import('@/features/settings/SettingsPage')).SettingsPage,
+          Component: (await import('@/pages/settings')).SettingsPage,
         }),
       },
       { path: '*', Component: NotFoundPage },

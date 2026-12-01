@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { categories } from '@/test/fixtures'
-import { createCategorySchema } from './schema'
+import { createCategorySchema } from './categorySchema'
 
 describe('createCategorySchema', () => {
   const schema = createCategorySchema(categories)
