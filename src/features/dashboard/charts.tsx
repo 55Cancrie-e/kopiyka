@@ -66,7 +66,13 @@ export function DailySpendingChart({
         labelFormatter={(day) => `${formatShortMonth(month)} ${day}`}
         formatter={(value) => [formatMoney(Number(value), currency), 'Spent']}
       />
-      <Bar dataKey="amount" fill="var(--brass)" radius={[3, 3, 0, 0]} maxBarSize={18} />
+      <Bar
+        dataKey="amount"
+        fill="var(--brass)"
+        radius={[3, 3, 0, 0]}
+        maxBarSize={18}
+        isAnimationActive={false}
+      />
     </BarChart>
   )
 }
@@ -90,8 +96,20 @@ export function MonthlyTrendChart({ data }: { data: MonthTotals[] }) {
           name === 'income' ? 'Came in' : 'Went out',
         ]}
       />
-      <Bar dataKey="income" fill="var(--income)" radius={[3, 3, 0, 0]} maxBarSize={22} />
-      <Bar dataKey="expense" fill="var(--expense)" radius={[3, 3, 0, 0]} maxBarSize={22} />
+      <Bar
+        dataKey="income"
+        fill="var(--income)"
+        radius={[3, 3, 0, 0]}
+        maxBarSize={22}
+        isAnimationActive={false}
+      />
+      <Bar
+        dataKey="expense"
+        fill="var(--expense)"
+        radius={[3, 3, 0, 0]}
+        maxBarSize={22}
+        isAnimationActive={false}
+      />
     </BarChart>
   )
 }
