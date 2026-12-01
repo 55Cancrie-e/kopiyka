@@ -8,7 +8,7 @@ import {
   summarizeMonth,
   useTransactions,
 } from '@/entities/transaction'
-import { TransactionDialog } from '@/features/transactions/TransactionDialog'
+import { TransactionDialog } from '@/features/transaction-editor'
 import { currentMonth, formatMonth, isValidMonth, shiftMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'

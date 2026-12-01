@@ -8,64 +8,27 @@ import {
   useDeleteTransaction,
   useSaveTransaction,
 } from '@/entities/transaction'
-import { todayIso } from '@/shared/lib/dates'
-import { toAmountInput } from '@/shared/lib/money'
-import { Button } from '@/shared/ui/Button'
-import { Dialog } from '@/shared/ui/Dialog'
 import { describedBy } from '@/shared/lib/a11y'
+import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Select } from '@/shared/ui/Select'
-import { NOTE_MAX_LENGTH, transactionFormSchema, type TransactionFormValues } from './schema'
+import { toFormValues } from '../lib/toFormValues'
+import { NOTE_MAX_LENGTH, transactionFormSchema, type TransactionFormValues } from '../model/schema'
 
-interface TransactionDialogProps {
-  open: boolean
-  onClose: () => void
-  /** Pass a transaction to edit it, or leave empty to add a new one. */
+interface TransactionFormProps {
   transaction?: Transaction | null
   categories: Category[]
-}
-
-export function TransactionDialog({
-  open,
-  onClose,
-  transaction,
-  categories,
-}: TransactionDialogProps) {
-  return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={transaction ? 'Edit transaction' : 'Add transaction'}
-    >
-      <TransactionForm transaction={transaction} categories={categories} onDone={onClose} />
-    </Dialog>
-  )
-}
-
-function toFormValues(transaction?: Transaction | null): TransactionFormValues {
-  if (!transaction) {
-    return { type: 'expense', amount: '', categoryId: '', date: todayIso(), note: '' }
-  }
-  return {
-    type: transaction.type,
-    amount: toAmountInput(transaction.amount),
-    categoryId: transaction.categoryId,
-    date: transaction.date,
-    note: transaction.note,
-  }
-}
-
-function TransactionForm({
-  transaction,
-  categories,
-  onDone,
-}: {
-  transaction?: Transaction | null
-  categories: Category[]
+  /** Called after a successful save or delete, and on Cancel. */
   onDone: () => void
-}) {
+}
+
+/**
+ * Add or edit one transaction. Switching the type clears the category, because categories
+ * belong to a type. Delete asks for a second click instead of a separate confirm dialog.
+ */
+export function TransactionForm({ transaction, categories, onDone }: TransactionFormProps) {
   const save = useSaveTransaction()
   const remove = useDeleteTransaction()
   const {
