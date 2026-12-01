@@ -2,7 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { Check } from 'lucide-react'
 import { useMemo } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
-import type { Category, CategoryInput } from '@/shared/api'
+import {
+  type Category,
+  CATEGORY_COLORS,
+  type CategoryInput,
+  useDeleteCategory,
+  useSaveCategory,
+} from '@/entities/category'
 import { cn } from '@/shared/lib/cn'
 import { toAmountInput } from '@/shared/lib/money'
 import { Button } from '@/shared/ui/Button'
@@ -11,8 +17,7 @@ import { describedBy } from '@/shared/lib/a11y'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-import { useDeleteCategory, useSaveCategory } from './queries'
-import { CATEGORY_COLORS, createCategorySchema, type CategoryFormValues } from './schema'
+import { createCategorySchema, type CategoryFormValues } from './schema'
 
 interface CategoryDialogProps {
   open: boolean

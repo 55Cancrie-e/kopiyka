@@ -1,7 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
-import type { Category, Transaction, TransactionInput } from '@/shared/api'
+import type { Category } from '@/entities/category'
+import {
+  type Transaction,
+  type TransactionInput,
+  useDeleteTransaction,
+  useSaveTransaction,
+} from '@/entities/transaction'
 import { todayIso } from '@/shared/lib/dates'
 import { toAmountInput } from '@/shared/lib/money'
 import { Button } from '@/shared/ui/Button'
@@ -11,7 +17,6 @@ import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Select } from '@/shared/ui/Select'
-import { useDeleteTransaction, useSaveTransaction } from './queries'
 import { NOTE_MAX_LENGTH, transactionFormSchema, type TransactionFormValues } from './schema'
 
 interface TransactionDialogProps {

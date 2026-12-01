@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { apiClient, type Category, type CategoryInput } from '@/shared/api'
 
+/** Query keys for categories. Invalidate `categoryKeys.all` after any change. */
 export const categoryKeys = {
   all: ['categories'] as const,
 }
 
+/** All categories, expense first, then by name. */
 export function useCategories() {
   return useQuery({ queryKey: categoryKeys.all, queryFn: apiClient.categories.list })
 }
@@ -16,6 +18,7 @@ export function useCategoryMap(): Map<string, Category> {
   return useMemo(() => new Map((data ?? []).map((category) => [category.id, category])), [data])
 }
 
+/** Creates a category, or updates it when `id` is given. */
 export function useSaveCategory() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -25,6 +28,10 @@ export function useSaveCategory() {
   })
 }
 
+/**
+ * Deletes a category. Fails with an `ApiError` (`category_in_use`) while transactions still use it;
+ * its message is ready to show.
+ */
 export function useDeleteCategory() {
   const queryClient = useQueryClient()
   return useMutation({

@@ -1,5 +1,6 @@
 import { Pencil } from 'lucide-react'
-import type { Category, Transaction } from '@/shared/api'
+import { type Category, CategoryDot } from '@/entities/category'
+import type { Transaction } from '@/entities/transaction'
 import { formatDate } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { Money } from '@/shared/ui/Money'
@@ -47,11 +48,7 @@ export function TransactionTable({ transactions, categoriesById, onEdit }: Props
                 </td>
                 <td className="px-3 py-3 sm:px-4">
                   <span className="flex items-center gap-2">
-                    <span
-                      aria-hidden
-                      className="size-2.5 shrink-0 rounded-full"
-                      style={{ background: category?.color ?? 'var(--muted)' }}
-                    />
+                    <CategoryDot color={category?.color ?? 'var(--muted)'} />
                     <span className="font-medium">{category?.name ?? 'Uncategorized'}</span>
                   </span>
                   {transaction.note && (

@@ -1,11 +1,11 @@
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import type { Category, Transaction } from '@/shared/api'
+import type { Category } from '@/entities/category'
+import { type Transaction, useImportTransactions } from '@/entities/transaction'
 import { todayIso } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { parseTransactionsCsv, transactionsToCsv, type CsvImportResult } from './csv'
-import { useImportTransactions } from './queries'
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 const MAX_ERRORS_SHOWN = 8

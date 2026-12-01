@@ -1,8 +1,7 @@
 import { Pencil, Plus } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
-import type { Category } from '@/shared/api'
-import { summarizeMonth } from '@/features/dashboard/stats'
-import { useTransactions } from '@/features/transactions/queries'
+import { type Category, CategoryDot, useCategories } from '@/entities/category'
+import { summarizeMonth, useTransactions } from '@/entities/transaction'
 import { cn } from '@/shared/lib/cn'
 import { currentMonth, formatMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
@@ -11,7 +10,6 @@ import { QueryError } from '@/shared/ui/QueryError'
 import { Money } from '@/shared/ui/Money'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { CategoryDialog } from './CategoryDialog'
-import { useCategories } from './queries'
 
 type DialogState = { open: false } | { open: true; category: Category | null }
 
@@ -118,11 +116,7 @@ function CategorySection({ title, children }: { title: string; children: ReactNo
 function CategoryName({ category }: { category: Category }) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2.5">
-      <span
-        aria-hidden
-        className="size-3 shrink-0 rounded-full"
-        style={{ background: category.color }}
-      />
+      <CategoryDot color={category.color} size="md" />
       <span className="truncate font-medium">{category.name}</span>
     </span>
   )

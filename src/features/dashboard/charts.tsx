@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Pie, PieChart, Tooltip, XAxis, YAxis } fr
 import { useCurrency } from '@/shared/preferences'
 import { formatShortMonth } from '@/shared/lib/dates'
 import { formatCompactMoney, formatMoney } from '@/shared/lib/money'
-import type { CategorySpending, MonthSummary, MonthTotals } from './stats'
+import type { CategorySpending, MonthSummary, MonthTotals } from '@/entities/transaction'
 
 const tooltipStyle = {
   contentStyle: {

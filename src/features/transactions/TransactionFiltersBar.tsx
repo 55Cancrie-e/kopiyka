@@ -1,6 +1,6 @@
 import { Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
-import type { Category } from '@/shared/api'
+import type { Category } from '@/entities/category'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'

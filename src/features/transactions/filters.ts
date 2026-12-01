@@ -1,4 +1,5 @@
-import type { Category, Transaction, TransactionType } from '@/shared/api'
+import type { Category } from '@/entities/category'
+import type { Transaction, TransactionType } from '@/entities/transaction'
 import { isValidIsoDate } from '@/shared/lib/dates'
 
 export const SORT_OPTIONS = {

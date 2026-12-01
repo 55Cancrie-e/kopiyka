@@ -1,8 +1,13 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { useCategories } from '@/features/categories/queries'
-import { useTransactions } from '@/features/transactions/queries'
+import { CategoryDot, useCategories } from '@/entities/category'
+import {
+  monthlyTotals,
+  type MonthSummary,
+  summarizeMonth,
+  useTransactions,
+} from '@/entities/transaction'
 import { TransactionDialog } from '@/features/transactions/TransactionDialog'
 import { currentMonth, formatMonth, isValidMonth, shiftMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
@@ -13,7 +18,6 @@ import { Money } from '@/shared/ui/Money'
 import { ProgressBar } from '@/shared/ui/ProgressBar'
 import { BalanceOverview } from './BalanceOverview'
 import { CategoryDonut, DailySpendingChart, MonthlyTrendChart } from './charts'
-import { monthlyTotals, summarizeMonth, type MonthSummary } from './stats'
 
 const TOP_CATEGORIES = 6
 
@@ -171,11 +175,7 @@ function SpendingBreakdown({ summary }: { summary: MonthSummary }) {
       <ul className="flex w-full flex-col gap-2 text-sm">
         {top.map((entry) => (
           <li key={entry.categoryId} className="flex items-center gap-2.5">
-            <span
-              aria-hidden
-              className="size-2.5 shrink-0 rounded-full"
-              style={{ background: entry.color }}
-            />
+            <CategoryDot color={entry.color} />
             <span className="min-w-0 flex-1 truncate">{entry.name}</span>
             <span className="w-10 text-right text-muted">{Math.round(entry.share * 100)}%</span>
             <Money value={entry.amount} className="shrink-0 text-right font-medium" />

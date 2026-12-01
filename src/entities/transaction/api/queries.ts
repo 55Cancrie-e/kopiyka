@@ -1,14 +1,17 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiClient, type Transaction, type TransactionInput } from '@/shared/api'
 
+/** Query keys for transactions. Invalidate `transactionKeys.all` after any change. */
 export const transactionKeys = {
   all: ['transactions'] as const,
 }
 
+/** Every transaction, newest first. Filtering happens on the page for now. */
 export function useTransactions() {
   return useQuery({ queryKey: transactionKeys.all, queryFn: apiClient.transactions.list })
 }
 
+/** Creates a transaction, or updates it when `id` is given. */
 export function useSaveTransaction() {
   const queryClient = useQueryClient()
   return useMutation({
@@ -38,6 +41,7 @@ export function useDeleteTransaction() {
   })
 }
 
+/** Adds many transactions at once, e.g. from a CSV file. */
 export function useImportTransactions() {
   const queryClient = useQueryClient()
   return useMutation({

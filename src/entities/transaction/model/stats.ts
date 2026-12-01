@@ -1,4 +1,5 @@
-import type { Category, Transaction } from '@/shared/api'
+import type { Category } from '@/entities/category/@x/transaction'
+import type { Transaction } from './types'
 import { daysInMonth, shiftMonth, toMonthKey } from '@/shared/lib/dates'
 
 const UNCATEGORIZED = { name: 'Uncategorized', color: '#8a9696' }
@@ -33,6 +34,10 @@ export interface MonthSummary {
   budgets: BudgetProgress[]
 }
 
+/**
+ * Everything the dashboard and budgets show for one month: totals, spending by category,
+ * spending per day and progress against each budget. `month` is `YYYY-MM`.
+ */
 export function summarizeMonth(
   transactions: Transaction[],
   categories: Category[],
@@ -97,6 +102,7 @@ export interface MonthTotals {
 }
 
 /** Income and expenses for `count` months ending with `endMonth`, oldest first. */
+/** Income and expenses for the `count` months up to and including `endMonth`, oldest first. */
 export function monthlyTotals(
   transactions: Transaction[],
   endMonth: string,

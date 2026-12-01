@@ -1,4 +1,5 @@
-import type { Category, Transaction, TransactionInput, TransactionType } from '@/shared/api'
+import type { Category } from '@/entities/category'
+import type { Transaction, TransactionInput, TransactionType } from '@/entities/transaction'
 import { isValidIsoDate } from '@/shared/lib/dates'
 import { parseAmount, toAmountInput } from '@/shared/lib/money'
 

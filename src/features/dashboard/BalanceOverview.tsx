@@ -2,7 +2,7 @@ import { useCurrency } from '@/shared/preferences'
 import { cn } from '@/shared/lib/cn'
 import { formatMoney } from '@/shared/lib/money'
 import { Money } from '@/shared/ui/Money'
-import type { MonthSummary } from './stats'
+import type { MonthSummary } from '@/entities/transaction'
 
 /** The month's balance, set large, with kopiyky as a quieter suffix. */
 export function BalanceOverview({ summary }: { summary: MonthSummary }) {
