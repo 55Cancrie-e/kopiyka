@@ -8,6 +8,8 @@ import type { AppEnv } from './http/env'
 import { handleError } from './http/errors'
 import { sameSiteOnly } from './http/sameSite'
 import { requireSession } from './http/session'
+import { accountRoutes } from './routes/account'
+import { authRoutes } from './routes/auth'
 import { categoriesRoutes } from './routes/categories'
 import { dataRoutes } from './routes/data'
 import { sessionRoutes } from './routes/session'
@@ -16,7 +18,7 @@ import { transactionsRoutes } from './routes/transactions'
 
 /**
  * The API under `/api`. `getDatabase` is injectable so tests run the real routes on an
- * in-memory database. Every route except `/health` and `/session` needs a session.
+ * in-memory database. Every route except `/health`, `/session` and `/auth/*` needs a session.
  */
 export function createApp(getDatabase: () => Promise<Db> = getDb) {
   const withDb = createMiddleware<AppEnv>(async (c, next) => {
@@ -40,6 +42,8 @@ export function createApp(getDatabase: () => Promise<Db> = getDb) {
   })
 
   app.route('/session', sessionRoutes(open()))
+  app.route('/auth', authRoutes(open()))
+  app.route('/account', accountRoutes(guarded()))
   app.route('/categories', categoriesRoutes(guarded()))
   app.route('/transactions', transactionsRoutes(guarded()))
   app.route('/stats', statsRoutes(guarded()))
