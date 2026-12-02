@@ -112,6 +112,8 @@ describe('stats and data routes', () => {
     expect(month.body).toHaveProperty('balance')
     expect(trend.body).toHaveLength(6)
     expect((await call('GET', '/api/stats/month?month=nope')).status).toBe(400)
+    expect((await call('GET', '/api/stats/month?month=0000-01')).status).toBe(400)
+    expect((await call('GET', '/api/stats/trend?end=0000-01')).status).toBe(400)
   })
 
   it('resets the data', async () => {

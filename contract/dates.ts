@@ -60,7 +60,7 @@ export function isValidIsoDate(value: string): boolean {
   )
 }
 
-/** True for a month written as `YYYY-MM`. */
+/** True for a month written as `YYYY-MM` whose first day is a valid date. */
 export function isValidMonth(value: string): boolean {
-  return /^\d{4}-(0[1-9]|1[0-2])$/.test(value)
+  return /^\d{4}-\d{2}$/.test(value) && isValidIsoDate(`${value}-01`)
 }
