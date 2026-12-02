@@ -12,6 +12,10 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  server: {
+    // The API runs next to Vite in development (npm run dev); the browser sees one origin.
+    proxy: { '/api': `http://localhost:${process.env.API_PORT ?? 8787}` },
+  },
   test: {
     projects: [
       {

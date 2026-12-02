@@ -4,6 +4,9 @@ import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
 
+// Migrate first: a deploy whose database cannot be migrated should not go live.
+await import('./migrate.mjs')
+
 const root = fileURLToPath(new URL('..', import.meta.url))
 const out = `${root}.vercel/output`
 const fn = `${out}/functions/api.func`

@@ -1,3 +1,4 @@
+import { mkdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { ApiError } from '@contract/errors'
@@ -16,7 +17,11 @@ let opened: Promise<Db> | undefined
  * in `.data/pglite` and applies migrations on start, so local development needs no account.
  */
 export function getDb(): Promise<Db> {
-  opened ??= openDb()
+  // A failed attempt is forgotten, so the next request tries again instead of failing forever.
+  opened ??= openDb().catch((error: unknown) => {
+    opened = undefined
+    throw error
+  })
   return opened
 }
 
@@ -35,6 +40,8 @@ async function openDb(): Promise<Db> {
 
 /** PGlite with migrations applied. Without `dataDir` the database lives in memory (tests). */
 export async function openPglite(dataDir?: string): Promise<Db> {
+  // PGlite creates only the last folder of the path itself.
+  if (dataDir) mkdirSync(dataDir, { recursive: true })
   const { PGlite } = await import('@electric-sql/pglite')
   const { drizzle } = await import('drizzle-orm/pglite')
   const { migrate } = await import('drizzle-orm/pglite/migrator')

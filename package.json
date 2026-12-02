@@ -20,7 +20,8 @@
     "format:check": "prettier --check .",
     "dev:api": "tsx watch --tsconfig tsconfig.server.json server/dev.ts",
     "build:vercel": "npm run build && node scripts/build-vercel.mjs",
-    "db:generate": "drizzle-kit generate"
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node scripts/migrate.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.6.1",
