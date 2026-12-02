@@ -1,10 +1,23 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
+import { z } from 'zod'
 import { apiServer } from '@/test/api'
 import { ApiError } from './errors'
 import { onSessionRenewed, request } from './http'
 
+const thing = z.object({ ok: z.boolean() })
+
 describe('request', () => {
+  it('refuses an answer that does not match the expected shape', async () => {
+    apiServer.use(http.get('*/api/things', () => HttpResponse.json({ ok: 'yes' })))
+
+    await expect(request('GET', '/things', thing)).rejects.toMatchObject({
+      status: 200,
+      code: 'internal_error',
+      message: 'The server sent an unexpected answer.',
+    })
+  })
+
   it('turns an error body into ApiError', async () => {
     apiServer.use(
       http.get('*/api/things', () =>
@@ -12,7 +25,7 @@ describe('request', () => {
       ),
     )
 
-    const error = await request('GET', '/things').catch((e: unknown) => e)
+    const error = await request('GET', '/things', thing).catch((e: unknown) => e)
 
     expect(error).toBeInstanceOf(ApiError)
     expect(error).toMatchObject({ status: 404, code: 'not_found', message: 'Nope.' })
@@ -21,7 +34,7 @@ describe('request', () => {
   it('reports a network failure in plain words', async () => {
     apiServer.use(http.get('*/api/things', () => HttpResponse.error()))
 
-    await expect(request('GET', '/things')).rejects.toMatchObject({
+    await expect(request('GET', '/things', thing)).rejects.toMatchObject({
       status: 0,
       code: 'network_error',
       message: "Can't reach the server. Check your connection and try again.",
@@ -44,7 +57,7 @@ describe('request', () => {
       }),
     )
 
-    expect(await request('GET', '/things')).toEqual({ ok: true })
+    expect(await request('GET', '/things', thing)).toEqual({ ok: true })
     expect(sessions).toBe(1)
     expect(calls).toBe(2)
   })
@@ -57,7 +70,7 @@ describe('request', () => {
       ),
     )
 
-    await expect(request('GET', '/things')).rejects.toMatchObject({ code: 'no_session' })
+    await expect(request('GET', '/things', thing)).rejects.toMatchObject({ code: 'no_session' })
   })
 
   it('shares one session renewal between parallel requests', async () => {
@@ -85,7 +98,9 @@ describe('request', () => {
     const stop = onSessionRenewed(() => (renewed += 1))
 
     const results = await Promise.all(
-      ['a', 'b', 'c'].map((name) => request('GET', `/things/${name}`)),
+      ['a', 'b', 'c'].map((name) =>
+        request('GET', `/things/${name}`, z.object({ name: z.string() })),
+      ),
     )
 
     stop()
