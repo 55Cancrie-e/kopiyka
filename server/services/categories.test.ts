@@ -4,6 +4,7 @@ import { transactions } from '../db/schema'
 import { createTestDb } from '../test/db'
 import { createUser } from '../test/users'
 import { createCategory, deleteCategory, listCategories, updateCategory } from './categories'
+import { createTransaction } from './transactions'
 
 let db: Db
 
@@ -79,6 +80,64 @@ describe('categories', () => {
     await deleteCategory(db, userId, category.id)
 
     expect((await listCategories(db, userId)).some((c) => c.id === category.id)).toBe(false)
+  })
+
+  it('answers duplicate_name when the same name is created twice at once', async () => {
+    const userId = await createUser(db)
+
+    const results = await Promise.allSettled([
+      createCategory(db, userId, books),
+      createCategory(db, userId, books),
+    ])
+
+    expect(results.map((r) => r.status).sort()).toEqual(['fulfilled', 'rejected'])
+    expect(results.find((r) => r.status === 'rejected')?.reason).toMatchObject({
+      status: 409,
+      code: 'duplicate_name',
+    })
+  })
+
+  // PGlite runs queries in the order they are sent, so the order of the two calls below decides
+  // which write reaches the database first.
+  describe('when a transaction is added while its category is deleted', () => {
+    async function race(first: 'create' | 'delete') {
+      const userId = await createUser(db)
+      const category = await createCategory(db, userId, books)
+      const input = {
+        type: 'expense' as const,
+        amount: 100,
+        categoryId: category.id,
+        date: '2026-11-02',
+        note: '',
+      }
+      const create = () => createTransaction(db, userId, input)
+      const remove = () => deleteCategory(db, userId, category.id)
+      const [a, b] = await Promise.allSettled(
+        first === 'create' ? [create(), remove()] : [remove(), create()],
+      )
+      return first === 'create' ? { created: a, deleted: b } : { deleted: a, created: b }
+    }
+
+    it('keeps the transaction and answers category_in_use', async () => {
+      const { created, deleted } = await race('create')
+
+      expect(created.status).toBe('fulfilled')
+      expect(deleted.status === 'rejected' && deleted.reason).toMatchObject({
+        status: 409,
+        code: 'category_in_use',
+        details: { count: 1 },
+      })
+    })
+
+    it('deletes the category and refuses the transaction', async () => {
+      const { created, deleted } = await race('delete')
+
+      expect(deleted.status).toBe('fulfilled')
+      expect(created.status === 'rejected' && created.reason).toMatchObject({
+        status: 400,
+        code: 'validation_error',
+      })
+    })
   })
 
   it("answers not_found for another user's category", async () => {

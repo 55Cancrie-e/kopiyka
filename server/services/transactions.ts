@@ -5,7 +5,7 @@ import { ApiError } from '@contract/errors'
 import { PAGE_SIZE, type SortOrder, type TransactionFilters } from '@contract/filters'
 import type { Db } from '../db/client'
 import { categories, transactions } from '../db/schema'
-import { isUuid, notFound } from '../lib/errors'
+import { FOREIGN_KEY_VIOLATION, isUuid, notFound, postgresCode } from '../lib/errors'
 
 const toTransaction = (row: typeof transactions.$inferSelect): Transaction => ({
   id: row.id,
@@ -137,6 +137,7 @@ export async function createTransaction(
     .insert(transactions)
     .values({ ...fields(input), userId })
     .returning()
+    .catch(rethrowMissingCategory)
   return toTransaction(row!)
 }
 
@@ -154,6 +155,7 @@ export async function updateTransaction(
     .set(fields(input))
     .where(and(eq(transactions.id, id), eq(transactions.userId, userId)))
     .returning()
+    .catch(rethrowMissingCategory)
   return toTransaction(row!)
 }
 
@@ -178,7 +180,10 @@ export async function importTransactions(
   }
   if (inputs.length === 0) return { imported: 0 }
   await assertCategories(db, userId, inputs)
-  await db.insert(transactions).values(inputs.map((input) => ({ ...fields(input), userId })))
+  await db
+    .insert(transactions)
+    .values(inputs.map((input) => ({ ...fields(input), userId })))
+    .catch(rethrowMissingCategory)
   return { imported: inputs.length }
 }
 
@@ -216,7 +221,14 @@ async function assertCategories(
         .where(and(eq(categories.userId, userId), inArray(categories.id, ids)))
     : []
   const types = new Map(owned.map((category) => [category.id, category.type]))
-  if (inputs.some((input) => types.get(input.categoryId) !== input.type)) {
-    throw new ApiError(400, 'validation_error', 'Choose one of your categories of the same type.')
-  }
+  if (inputs.some((input) => types.get(input.categoryId) !== input.type)) throw wrongCategory()
+}
+
+const wrongCategory = () =>
+  new ApiError(400, 'validation_error', 'Choose one of your categories of the same type.')
+
+/** The category can be deleted between the check above and the write; the foreign key catches it. */
+function rethrowMissingCategory(error: unknown): never {
+  if (postgresCode(error) === FOREIGN_KEY_VIOLATION) throw wrongCategory()
+  throw error
 }
