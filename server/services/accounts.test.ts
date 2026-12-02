@@ -1,10 +1,17 @@
 import { eq } from 'drizzle-orm'
 import { beforeAll, describe, expect, it } from 'vitest'
 import type { Db } from '../db/client'
-import { categories, users } from '../db/schema'
+import { categories, sessions, transactions, users } from '../db/schema'
 import { createTestDb } from '../test/db'
 import { createMember } from '../test/users'
-import { ATTEMPT_WINDOW_MS, signIn, signOut, signUp } from './accounts'
+import {
+  ATTEMPT_WINDOW_MS,
+  changePassword,
+  deleteAccount,
+  signIn,
+  signOut,
+  signUp,
+} from './accounts'
 import { deleteInactiveGuests, ensureSession, findSession } from './sessions'
 
 const PASSWORD = 'correct horse'
@@ -236,5 +243,143 @@ describe('signOut', () => {
 
   it('does nothing without a session', async () => {
     await expect(signOut(db, undefined)).resolves.toBeUndefined()
+  })
+})
+
+describe('changePassword', () => {
+  it('stores the new password', async () => {
+    const email = newEmail()
+    const member = await createMember(db, { email })
+
+    await changePassword(db, {
+      userId: member.userId,
+      token: member.token,
+      current: PASSWORD,
+      next: 'new horse 2',
+    })
+
+    await expect(
+      signIn(db, { token: undefined, email, password: 'new horse 2' }),
+    ).resolves.toMatchObject({ user: { id: member.userId } })
+    await expect(signIn(db, { token: undefined, email, password: PASSWORD })).rejects.toMatchObject(
+      { code: 'invalid_credentials' },
+    )
+  })
+
+  it('ends the other sessions and keeps this one', async () => {
+    const email = newEmail()
+    const member = await createMember(db, { email })
+    const elsewhere = await signIn(db, { token: undefined, email, password: PASSWORD })
+
+    await changePassword(db, {
+      userId: member.userId,
+      token: member.token,
+      current: PASSWORD,
+      next: 'new horse 2',
+    })
+
+    expect((await findSession(db, member.token))?.user.id).toBe(member.userId)
+    expect(await findSession(db, elsewhere.token)).toBeNull()
+  })
+
+  it('refuses a wrong current password', async () => {
+    const email = newEmail()
+    const member = await createMember(db, { email })
+
+    await expect(
+      changePassword(db, {
+        userId: member.userId,
+        token: member.token,
+        current: 'wrong horse',
+        next: 'new horse 2',
+      }),
+    ).rejects.toMatchObject({
+      status: 401,
+      code: 'invalid_credentials',
+      message: 'The password is incorrect.',
+    })
+    await expect(
+      signIn(db, { token: undefined, email, password: PASSWORD }),
+    ).resolves.toMatchObject({ user: { id: member.userId } })
+  })
+
+  it('counts toward the attempt limit', async () => {
+    const email = newEmail()
+    const member = await createMember(db, { email })
+    for (let i = 0; i < 5; i++) {
+      await changePassword(db, {
+        userId: member.userId,
+        token: member.token,
+        current: 'wrong horse',
+        next: 'new horse 2',
+      }).catch(() => {})
+    }
+
+    await expect(signIn(db, { token: undefined, email, password: PASSWORD })).rejects.toMatchObject(
+      { status: 429, code: 'too_many_attempts' },
+    )
+  })
+
+  it('refuses a guest', async () => {
+    const guest = await ensureSession(db, {})
+
+    await expect(
+      changePassword(db, {
+        userId: guest.user.id,
+        token: guest.token,
+        current: PASSWORD,
+        next: 'new horse 2',
+      }),
+    ).rejects.toMatchObject({ status: 403, code: 'not_member' })
+  })
+})
+
+describe('deleteAccount', () => {
+  const rowsOf = async (userId: string) => ({
+    users: (await db.select().from(users).where(eq(users.id, userId))).length,
+    categories: await categoryCount(userId),
+    transactions: (await db.select().from(transactions).where(eq(transactions.userId, userId)))
+      .length,
+    sessions: (await db.select().from(sessions).where(eq(sessions.userId, userId))).length,
+  })
+
+  it('deletes the user with all data and sessions', async () => {
+    const email = newEmail()
+    const member = await createMember(db, { email, withDemo: true })
+    expect((await rowsOf(member.userId)).transactions).toBeGreaterThan(0)
+
+    await deleteAccount(db, { userId: member.userId, password: PASSWORD })
+
+    expect(await rowsOf(member.userId)).toEqual({
+      users: 0,
+      categories: 0,
+      transactions: 0,
+      sessions: 0,
+    })
+    await expect(signIn(db, { token: undefined, email, password: PASSWORD })).rejects.toMatchObject(
+      { code: 'invalid_credentials' },
+    )
+  })
+
+  it('keeps everything on a wrong password', async () => {
+    const member = await createMember(db, { email: newEmail(), withDemo: true })
+    const before = await rowsOf(member.userId)
+
+    await expect(
+      deleteAccount(db, { userId: member.userId, password: 'wrong horse' }),
+    ).rejects.toMatchObject({
+      status: 401,
+      code: 'invalid_credentials',
+      message: 'The password is incorrect.',
+    })
+    expect(await rowsOf(member.userId)).toEqual(before)
+  })
+
+  it('refuses a guest', async () => {
+    const guest = await ensureSession(db, {})
+
+    await expect(
+      deleteAccount(db, { userId: guest.user.id, password: PASSWORD }),
+    ).rejects.toMatchObject({ status: 403, code: 'not_member' })
   })
 })

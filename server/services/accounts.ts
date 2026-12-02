@@ -5,7 +5,13 @@ import type { Db } from '../db/client'
 import { signInAttempts, users } from '../db/schema'
 import { noSession, postgresCode, UNIQUE_VIOLATION } from '../lib/errors'
 import { hashPassword, verifyPassword } from '../lib/passwords'
-import { createSession, deleteSession, findSession, type SessionUser } from './sessions'
+import {
+  createSession,
+  deleteOtherSessions,
+  deleteSession,
+  findSession,
+  type SessionUser,
+} from './sessions'
 
 /** Failed password checks allowed per email within the window. */
 export const ATTEMPT_LIMIT = 5
@@ -133,6 +139,50 @@ export async function signIn(
 /** Ends the session behind `token`, if any. */
 export async function signOut(db: Db, token: string | undefined): Promise<void> {
   if (token) await deleteSession(db, token)
+}
+
+/**
+ * Replaces a member's password after checking the current one, and ends the account's other
+ * sessions; the session behind `token` stays.
+ */
+export async function changePassword(
+  db: Db,
+  {
+    userId,
+    token,
+    current,
+    next,
+    now = new Date(),
+  }: { userId: string; token: string; current: string; next: string; now?: Date },
+): Promise<void> {
+  await checkMemberPassword(db, userId, current, now)
+  const passwordHash = await hashPassword(next)
+  await db.update(users).set({ passwordHash }).where(eq(users.id, userId))
+  await deleteOtherSessions(db, userId, token)
+}
+
+/** Deletes a member after checking the password. Data and sessions go with the user. */
+export async function deleteAccount(
+  db: Db,
+  { userId, password, now = new Date() }: { userId: string; password: string; now?: Date },
+): Promise<void> {
+  await checkMemberPassword(db, userId, password, now)
+  await db.delete(users).where(eq(users.id, userId))
+}
+
+/** The password check behind account changes: members only, under the same attempt limit. */
+async function checkMemberPassword(db: Db, userId: string, password: string, now: Date) {
+  const [user] = await db.select().from(users).where(eq(users.id, userId))
+  if (user?.kind !== 'member' || !user.email) {
+    throw new ApiError(403, 'not_member', 'Create an account first.')
+  }
+  await checkPassword(db, {
+    emailKey: user.email,
+    storedHash: user.passwordHash,
+    password,
+    now,
+    message: 'The password is incorrect.',
+  })
 }
 
 const alreadyMember = () =>
