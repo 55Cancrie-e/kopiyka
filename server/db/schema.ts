@@ -79,6 +79,8 @@ export const transactions = pgTable(
     note: text('note').notNull().default(''),
     noteKey: text('note_key').notNull().default(''),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    /** Insertion order. Breaks ties between rows created in the same instant (e.g. one import). */
+    seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
   },
   (t) => [
     foreignKey({
