@@ -1,6 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { RouterProvider } from 'react-router'
+import { onSessionRenewed } from '@/shared/api'
 import { createQueryClient } from './query/queryClient'
 import { createRouter } from './router/routes'
 import { SessionGate } from './session/SessionGate'
@@ -9,6 +10,9 @@ import { SessionGate } from './session/SessionGate'
 export function App() {
   const [queryClient] = useState(createQueryClient)
   const [router] = useState(createRouter)
+
+  // A renewed session is a new guest workspace: nothing loaded before still applies.
+  useEffect(() => onSessionRenewed(() => void queryClient.invalidateQueries()), [queryClient])
 
   return (
     <QueryClientProvider client={queryClient}>

@@ -2,7 +2,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { apiServer } from '@/test/api'
 import { ApiError } from './errors'
-import { request } from './http'
+import { onSessionRenewed, request } from './http'
 
 describe('request', () => {
   it('turns an error body into ApiError', async () => {
@@ -58,5 +58,39 @@ describe('request', () => {
     )
 
     await expect(request('GET', '/things')).rejects.toMatchObject({ code: 'no_session' })
+  })
+
+  it('shares one session renewal between parallel requests', async () => {
+    let sessions = 0
+    const seen = new Set<string>()
+    apiServer.use(
+      http.post('*/api/session', async () => {
+        sessions += 1
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        return HttpResponse.json({ user: { id: 'u', kind: 'guest' } })
+      }),
+      http.get('*/api/things/:name', ({ params }) => {
+        const name = String(params.name)
+        if (!seen.has(name)) {
+          seen.add(name)
+          return HttpResponse.json(
+            { error: { code: 'no_session', message: 'Gone.' } },
+            { status: 401 },
+          )
+        }
+        return HttpResponse.json({ name })
+      }),
+    )
+    let renewed = 0
+    const stop = onSessionRenewed(() => (renewed += 1))
+
+    const results = await Promise.all(
+      ['a', 'b', 'c'].map((name) => request('GET', `/things/${name}`)),
+    )
+
+    stop()
+    expect(results).toEqual([{ name: 'a' }, { name: 'b' }, { name: 'c' }])
+    expect(sessions).toBe(1)
+    expect(renewed).toBe(1)
   })
 })

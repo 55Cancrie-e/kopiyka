@@ -40,6 +40,30 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'internal_error', 'The server sent an unexpected answer.')
 }
 
+const renewedListeners = new Set<() => void>()
+let renewing: Promise<void> | undefined
+
+/**
+ * Runs `listener` after an ended session was replaced, so the app can refetch everything: data
+ * loaded before belongs to the old workspace. Returns a function that removes the listener.
+ */
+export function onSessionRenewed(listener: () => void): () => void {
+  renewedListeners.add(listener)
+  return () => renewedListeners.delete(listener)
+}
+
+/** One renewal at a time: parallel requests that all hit an ended session share it. */
+function renewSession(): Promise<void> {
+  renewing ??= startSession()
+    .then(() => {
+      for (const listener of renewedListeners) listener()
+    })
+    .finally(() => {
+      renewing = undefined
+    })
+  return renewing
+}
+
 /** Starts or resumes the visitor's session; the server sets the cookie. */
 export function startSession() {
   return request<{ user: { id: string; kind: 'guest' | 'member' } }>('POST', '/session', {
@@ -50,7 +74,7 @@ export function startSession() {
 /**
  * Calls the API and returns its JSON (or nothing for 204). Error answers become `ApiError`. When
  * the session has ended (`401 no_session`, e.g. a tab left open for weeks) it starts a new
- * session once and repeats the request.
+ * session, shared with any other request that hit the same wall, and repeats the request once.
  */
 export async function request<T>(
   method: Method,
@@ -61,7 +85,7 @@ export async function request<T>(
   if (response.status === 401 && path !== '/session') {
     const error = await toApiError(response)
     if (error.code !== 'no_session') throw error
-    await startSession()
+    await renewSession()
     response = await send(method, path, options)
   }
   if (!response.ok) throw await toApiError(response)
