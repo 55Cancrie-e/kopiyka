@@ -3,9 +3,10 @@
 import { cp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { build } from 'esbuild'
+import { migrate } from './migrate.mjs'
 
 // Migrate first: a deploy whose database cannot be migrated should not go live.
-await import('./migrate.mjs')
+await migrate(process.env.DATABASE_URL)
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const out = `${root}.vercel/output`
@@ -25,6 +26,8 @@ await build({
   alias: { '@contract': `${root}contract` },
   // PGlite is the local and test database; production always uses Neon, so keep it out.
   external: ['@electric-sql/pglite', 'drizzle-orm/pglite', 'drizzle-orm/pglite/migrator'],
+  // The deployed function is always production: Secure cookies, and no local database fallback.
+  define: { 'process.env.NODE_ENV': '"production"' },
   logLevel: 'info',
 })
 
