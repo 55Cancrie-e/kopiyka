@@ -29,11 +29,16 @@ describe('parseAmount', () => {
     ['0.01', 1],
     ['1 234.56', 123456],
     [' 99.90 ', 9990],
+    ['1,000', 100000],
+    ['1,234.56', 123456],
+    ['1,000,000.5', 100000050],
+    ['12,50', 1250],
+    ['12.', 1200],
   ])('parses %j as %i minor units', (input, expected) => {
     expect(parseAmount(input)).toBe(expected)
   })
 
-  it.each(['', 'abc', '-5', '0', '0.00', '1.234', '1,234.56', '12.', '.5', '1e3'])(
+  it.each(['', 'abc', '-5', '0', '0.00', '1.234', '1,23,456', '1,000,00', '1,0000', '.5', '1e3'])(
     'rejects %j',
     (input) => {
       expect(parseAmount(input)).toBeNull()

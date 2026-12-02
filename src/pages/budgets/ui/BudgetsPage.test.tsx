@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { seedForTest } from '@/test/api'
@@ -33,5 +33,22 @@ describe('BudgetsPage', () => {
     expect(
       screen.getByText('This category has transactions, so it stays expense.'),
     ).toBeInTheDocument()
+  })
+
+  it('groups thousands in the monthly limit', async () => {
+    const user = userEvent.setup()
+    renderRoute('/budgets', BudgetsPage)
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Groceries' }))
+    const dialog = screen.getByRole('dialog', { name: 'Edit category' })
+    const limit = within(dialog).getByLabelText('Monthly limit')
+    expect(limit).toHaveValue('500.00')
+
+    await user.clear(limit)
+    await user.type(limit, '12000')
+    expect(limit).toHaveValue('12,000')
+
+    await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
+    expect(await screen.findAllByText(/₴12,000\.00/)).not.toHaveLength(0)
   })
 })

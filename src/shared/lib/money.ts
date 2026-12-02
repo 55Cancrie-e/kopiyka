@@ -38,18 +38,21 @@ export function formatCompactMoney(minor: number, currency: Currency): string {
   }).format(minor / 100)
 }
 
-const AMOUNT_PATTERN = /^(\d+)(?:[.,](\d{1,2}))?$/
+// "1,234.56": commas group thousands, a dot starts the decimals.
+const GROUPED = /^(\d{1,3}(?:,\d{3})+)(?:\.(\d{0,2}))?$/
+// "1234.56" or "1234,56": a comma with one or two digits after it is a decimal comma.
+const PLAIN = /^(\d+)(?:[.,](\d{0,2}))?$/
 
 /**
- * Parses user input like "12", "12.5", "12,50" or "1 234.56" into minor units.
+ * Parses user input like "12", "12.5", "12,50", "1,234.56" or "1 234.56" into minor units.
  * Returns null for anything that is not a positive amount with at most two decimals.
  */
 export function parseAmount(input: string): number | null {
   const normalized = input.replace(/[\s  ]/g, '')
-  const match = AMOUNT_PATTERN.exec(normalized)
+  const match = GROUPED.exec(normalized) ?? PLAIN.exec(normalized)
   if (!match) return null
 
-  const whole = Number(match[1])
+  const whole = Number(match[1]!.replaceAll(',', ''))
   const fraction = Number((match[2] ?? '').padEnd(2, '0'))
   const minor = whole * 100 + fraction
 
