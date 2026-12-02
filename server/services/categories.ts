@@ -1,9 +1,15 @@
-import { and, count, eq, ne } from 'drizzle-orm'
+import { and, count, eq } from 'drizzle-orm'
 import type { Category, CategoryInput, CategoryWithUsage } from '@contract/domain'
 import { ApiError } from '@contract/errors'
 import type { Db } from '../db/client'
 import { categories, transactions } from '../db/schema'
-import { isUuid, notFound } from '../lib/errors'
+import {
+  FOREIGN_KEY_VIOLATION,
+  isUuid,
+  notFound,
+  postgresCode,
+  UNIQUE_VIOLATION,
+} from '../lib/errors'
 
 const toCategory = (row: typeof categories.$inferSelect): Category => ({
   id: row.id,
@@ -33,11 +39,11 @@ export async function createCategory(
   userId: string,
   input: CategoryInput,
 ): Promise<Category> {
-  await assertNameFree(db, userId, input)
   const [row] = await db
     .insert(categories)
     .values({ ...fields(input), userId })
     .returning()
+    .catch(rethrowDuplicateName(input))
   return toCategory(row!)
 }
 
@@ -56,29 +62,33 @@ export async function updateCategory(
       `This category has transactions, so it stays ${current.type}.`,
     )
   }
-  await assertNameFree(db, userId, input, id)
   const [row] = await db
     .update(categories)
     .set(fields(input))
     .where(and(eq(categories.id, id), eq(categories.userId, userId)))
     .returning()
+    .catch(rethrowDuplicateName(input))
   return toCategory(row!)
 }
 
 /** Deletes a category nobody uses; otherwise explains how many transactions are in the way. */
 export async function deleteCategory(db: Db, userId: string, id: string): Promise<void> {
   await findOwned(db, userId, id)
-  const used = await usage(db, id)
-  if (used > 0) {
-    throw new ApiError(
-      409,
-      'category_in_use',
-      `This category is used by ${used} ${used === 1 ? 'transaction' : 'transactions'}. ` +
-        'Move or delete them first.',
-      { count: used },
-    )
-  }
-  await db.delete(categories).where(and(eq(categories.id, id), eq(categories.userId, userId)))
+  // The foreign key from transactions decides, so a transaction added a moment ago still counts.
+  await db
+    .delete(categories)
+    .where(and(eq(categories.id, id), eq(categories.userId, userId)))
+    .catch(async (error: unknown) => {
+      if (postgresCode(error) !== FOREIGN_KEY_VIOLATION) throw error
+      const used = await usage(db, id)
+      throw new ApiError(
+        409,
+        'category_in_use',
+        `This category is used by ${used} ${used === 1 ? 'transaction' : 'transactions'}. ` +
+          'Move or delete them first.',
+        { count: used },
+      )
+    })
 }
 
 function fields(input: CategoryInput) {
@@ -110,18 +120,10 @@ async function usage(db: Db, categoryId: string): Promise<number> {
   return row?.value ?? 0
 }
 
-async function assertNameFree(db: Db, userId: string, input: CategoryInput, exceptId?: string) {
-  const conditions = [
-    eq(categories.userId, userId),
-    eq(categories.type, input.type),
-    eq(categories.nameKey, input.name.toLowerCase()),
-  ]
-  if (exceptId) conditions.push(ne(categories.id, exceptId))
-  const [taken] = await db
-    .select({ id: categories.id })
-    .from(categories)
-    .where(and(...conditions))
-  if (taken) {
+/** Names are unique per user and type, ignoring case; the unique index enforces it. */
+function rethrowDuplicateName(input: CategoryInput) {
+  return (error: unknown): never => {
+    if (postgresCode(error) !== UNIQUE_VIOLATION) throw error
     throw new ApiError(
       409,
       'duplicate_name',

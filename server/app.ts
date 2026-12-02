@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm'
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
+import { ApiError } from '@contract/errors'
 import { type Health, healthSchema } from '@contract/health'
 import { getDb, type Db } from './db/client'
 import type { AppEnv } from './http/env'
@@ -31,13 +33,10 @@ export function createApp(getDatabase: () => Promise<Db> = getDb) {
     c.json({ error: { code: 'not_found', message: `No API route for ${c.req.path}.` } }, 404),
   )
 
-  app.get('/health', (c) => {
-    const body: Health = healthSchema.parse({
-      ok: true,
-      runtime: `node ${process.version}`,
-      database: process.env.DATABASE_URL ? 'reachable' : 'not-configured',
-    })
-    return c.json(body)
+  app.get('/health', async (c) => {
+    const database = await checkDatabase(getDatabase)
+    const body: Health = healthSchema.parse({ ok: database === 'reachable', database })
+    return c.json(body, body.ok ? 200 : 503)
   })
 
   app.route('/session', sessionRoutes(open()))
@@ -46,6 +45,25 @@ export function createApp(getDatabase: () => Promise<Db> = getDb) {
   app.route('/stats', statsRoutes(guarded()))
   app.route('/data', dataRoutes(guarded()))
   return app
+}
+
+/** Opens the database and runs `select 1`, giving up after five seconds. */
+async function checkDatabase(getDatabase: () => Promise<Db>): Promise<Health['database']> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error('timed out')), 5_000)
+  })
+  try {
+    await Promise.race([getDatabase().then((db) => db.execute(sql`select 1`)), timeout])
+    return 'reachable'
+  } catch (error) {
+    if (error instanceof ApiError && error.code === 'database_not_configured') {
+      return 'not-configured'
+    }
+    return 'unreachable'
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /** The app as deployed: the real database. */

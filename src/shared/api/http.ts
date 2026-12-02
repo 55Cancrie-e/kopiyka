@@ -1,4 +1,5 @@
-import { apiErrorBodySchema } from '@contract/api'
+import type { z } from 'zod'
+import { apiErrorBodySchema, sessionSchema } from '@contract/api'
 import { todayIso } from '@contract/dates'
 import { ApiError } from '@contract/errors'
 
@@ -10,6 +11,7 @@ interface RequestOptions {
 }
 
 const NETWORK_ERROR = "Can't reach the server. Check your connection and try again."
+const UNEXPECTED_ANSWER = 'The server sent an unexpected answer.'
 
 /** `/api` on the page's own origin. Absolute, because the test environment has no base URL. */
 function urlFor(path: string, query?: RequestOptions['query']) {
@@ -37,7 +39,7 @@ async function toApiError(response: Response): Promise<ApiError> {
     const { code, message, details } = parsed.data.error
     return new ApiError(response.status, code, message, details)
   }
-  return new ApiError(response.status, 'internal_error', 'The server sent an unexpected answer.')
+  return new ApiError(response.status, 'internal_error', UNEXPECTED_ANSWER)
 }
 
 const renewedListeners = new Set<() => void>()
@@ -66,19 +68,19 @@ function renewSession(): Promise<void> {
 
 /** Starts or resumes the visitor's session; the server sets the cookie. */
 export function startSession() {
-  return request<{ user: { id: string; kind: 'guest' | 'member' } }>('POST', '/session', {
-    body: { today: todayIso() },
-  })
+  return request('POST', '/session', sessionSchema, { body: { today: todayIso() } })
 }
 
 /**
- * Calls the API and returns its JSON (or nothing for 204). Error answers become `ApiError`. When
+ * Calls the API and returns its JSON, checked against `schema` (nothing for 204). Error answers,
+ * and answers that do not match the schema, become `ApiError`. When
  * the session has ended (`401 no_session`, e.g. a tab left open for weeks) it starts a new
  * session, shared with any other request that hit the same wall, and repeats the request once.
  */
 export async function request<T>(
   method: Method,
   path: string,
+  schema: z.ZodType<T>,
   options: RequestOptions = {},
 ): Promise<T> {
   let response = await send(method, path, options)
@@ -89,6 +91,9 @@ export async function request<T>(
     response = await send(method, path, options)
   }
   if (!response.ok) throw await toApiError(response)
-  if (response.status === 204) return undefined as T
-  return (await response.json()) as T
+  const body: unknown =
+    response.status === 204 ? undefined : await response.json().catch(() => null)
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) throw new ApiError(response.status, 'internal_error', UNEXPECTED_ANSWER)
+  return parsed.data
 }

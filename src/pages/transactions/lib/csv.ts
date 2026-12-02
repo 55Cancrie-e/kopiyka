@@ -42,6 +42,8 @@ export interface CsvRow {
   /** 1-based line number where the row starts, for error messages. */
   line: number
   cells: string[]
+  /** The file ended inside quotes, so this row swallowed everything after the opening quote. */
+  unclosedQuote?: true
 }
 
 /** A small RFC 4180 parser: quoted fields, escaped quotes, commas and newlines inside quotes. */
@@ -91,17 +93,29 @@ export function parseCsvRows(text: string): CsvRow[] {
     }
   }
 
-  if (cell !== '' || cells.length > 0) endRow()
+  if (inQuotes) {
+    cells.push(cell)
+    rows.push({ line: rowStart, cells, unclosedQuote: true })
+  } else if (cell !== '' || cells.length > 0) {
+    endRow()
+  }
   return rows
 }
 
 export interface CsvImportResult {
   items: TransactionInput[]
+  /** Rows that were skipped, with the reason. */
   errors: { line: number; message: string }[]
+  /** Why the whole file was refused, when it was. */
+  failure?: string
 }
 
 export function parseTransactionsCsv(text: string, categories: Category[]): CsvImportResult {
   const rows = parseCsvRows(text.replace(/^﻿/, ''))
+  const last = rows.at(-1)
+  if (last?.unclosedQuote) {
+    return { items: [], errors: [], failure: `Line ${last.line} has a quote that is never closed.` }
+  }
   const [header, ...body] = rows
   if (!header) return { items: [], errors: [{ line: 1, message: 'The file is empty.' }] }
 
@@ -144,6 +158,17 @@ export function parseTransactionsCsv(text: string, categories: Category[]): CsvI
       continue
     }
 
+    const note = unescapeFormula(read('note'))
+    if (/[\r\n]/.test(note)) {
+      // The app never writes line breaks into notes; a pair of stray quotes joins rows like this.
+      fail('The note runs over several lines. Check this row for a stray quote.')
+      continue
+    }
+    if (note.length > MAX_NOTE_LENGTH) {
+      fail(`The note is longer than ${MAX_NOTE_LENGTH} characters.`)
+      continue
+    }
+
     const categoryName = unescapeFormula(read('category'))
     const category = categoryByKey.get(`${type}:${categoryName.toLowerCase()}`)
     if (!category) {
@@ -156,7 +181,7 @@ export function parseTransactionsCsv(text: string, categories: Category[]): CsvI
       amount,
       categoryId: category.id,
       date,
-      note: unescapeFormula(read('note')).slice(0, MAX_NOTE_LENGTH),
+      note,
     })
   }
 

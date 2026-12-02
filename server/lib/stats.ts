@@ -55,6 +55,7 @@ export function summarizeMonth(
     .sort((a, b) => b.ratio - a.ratio)
 
   return {
+    month,
     income,
     expense,
     balance: income - expense,

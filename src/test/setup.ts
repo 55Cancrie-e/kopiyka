@@ -33,5 +33,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   apiServer.resetHandlers()
+  // Listeners a test adds would otherwise outlive it, even when the test fails.
+  apiServer.events.removeAllListeners()
   cleanup()
 })

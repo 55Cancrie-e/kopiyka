@@ -46,5 +46,8 @@ describe('dates', () => {
     expect(isValidMonth('2026-11')).toBe(true)
     expect(isValidMonth('2026-00')).toBe(false)
     expect(isValidMonth('2026-1')).toBe(false)
+    // Like isValidIsoDate: Date reads years 0-99 as 1900-1999, and Postgres has no year 0.
+    expect(isValidMonth('0000-01')).toBe(false)
+    expect(isValidMonth('0099-12')).toBe(false)
   })
 })
