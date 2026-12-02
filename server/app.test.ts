@@ -16,7 +16,11 @@ describe('error handling', () => {
     const broken = createApp(async () => {
       throw new Error('connection refused at 10.0.0.5')
     })
-    const response = await broken.request('/api/session', { method: 'POST' })
+    const response = await broken.request('/api/session', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    })
     const body = (await response.json()) as { error: { code: string } }
 
     expect(response.status).toBe(500)

@@ -4,7 +4,11 @@ type App = Pick<Hono, 'request'>
 
 /** A fresh guest on `app`: their user and a `call` helper that sends their session cookie. */
 export async function asGuest(app: App) {
-  const response = await app.request('/api/session', { method: 'POST' })
+  const response = await app.request('/api/session', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: '{}',
+  })
   const cookie = response.headers.get('set-cookie')!.split(';')[0]!
   const { user } = (await response.json()) as { user: { id: string } }
 

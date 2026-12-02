@@ -28,9 +28,14 @@ describe('POST /api/session', () => {
   })
 
   it('keeps the same guest when the cookie is sent back', async () => {
-    const first = await app.request('/api/session', { method: 'POST' })
+    const json = { 'content-type': 'application/json' }
+    const first = await app.request('/api/session', { method: 'POST', headers: json, body: '{}' })
     const cookie = first.headers.get('set-cookie')!.split(';')[0]!
-    const again = await app.request('/api/session', { method: 'POST', headers: { cookie } })
+    const again = await app.request('/api/session', {
+      method: 'POST',
+      headers: { ...json, cookie },
+      body: '{}',
+    })
 
     const userOf = async (r: Response) => ((await r.json()) as { user: { id: string } }).user.id
     expect(await userOf(again)).toBe(await userOf(first))

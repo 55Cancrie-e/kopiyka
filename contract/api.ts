@@ -71,6 +71,7 @@ export const importResultSchema = z.object({ imported: z.number() })
 /** Every error the API can answer with. */
 export const errorCodeSchema = z.enum([
   'no_session',
+  'forbidden',
   'validation_error',
   'not_found',
   'duplicate_name',

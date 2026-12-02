@@ -4,6 +4,7 @@ import { type Health, healthSchema } from '@contract/health'
 import { getDb, type Db } from './db/client'
 import type { AppEnv } from './http/env'
 import { handleError } from './http/errors'
+import { sameSiteOnly } from './http/sameSite'
 import { requireSession } from './http/session'
 import { categoriesRoutes } from './routes/categories'
 import { dataRoutes } from './routes/data'
@@ -25,6 +26,7 @@ export function createApp(getDatabase: () => Promise<Db> = getDb) {
 
   const app = new Hono<AppEnv>().basePath('/api')
   app.onError(handleError)
+  app.use('*', sameSiteOnly)
   app.notFound((c) =>
     c.json({ error: { code: 'not_found', message: `No API route for ${c.req.path}.` } }, 404),
   )
