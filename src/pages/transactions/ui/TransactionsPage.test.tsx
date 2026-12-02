@@ -1,12 +1,29 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { seedForTest } from '@/test/api'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
+import { apiServer, seedForTest } from '@/test/api'
 import { categories, makeTransaction } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
 import { TransactionsPage } from './TransactionsPage'
 
 const renderPage = (url = '/transactions') => renderRoute('/transactions', TransactionsPage, url)
+
+/** Collects the files the page downloads. jsdom has no object URLs, so they are stubbed. */
+function captureDownloads() {
+  const files: Blob[] = []
+  const { createObjectURL, revokeObjectURL } = URL
+  URL.createObjectURL = (blob: Blob) => {
+    files.push(blob)
+    return 'blob:csv'
+  }
+  URL.revokeObjectURL = () => {}
+  onTestFinished(() => {
+    URL.createObjectURL = createObjectURL
+    URL.revokeObjectURL = revokeObjectURL
+  })
+  return files
+}
 
 describe('TransactionsPage', () => {
   beforeEach(async () => {
@@ -115,20 +132,38 @@ describe('TransactionsPage', () => {
       categories,
       transactions: Array.from({ length: 30 }, () => makeTransaction({ note: 'Bulk' })),
     })
-    let exported: Blob | undefined
-    URL.createObjectURL = vi.fn((blob: Blob) => {
-      exported = blob
-      return 'blob:csv'
-    })
-    URL.revokeObjectURL = vi.fn()
+    const files = captureDownloads()
     const user = userEvent.setup()
     renderPage()
 
     await screen.findByText('30 transactions')
     await user.click(screen.getByRole('button', { name: 'Export CSV' }))
 
-    await waitFor(() => expect(exported).toBeDefined())
-    const lines = (await exported!.text()).trim().split('\n')
+    await waitFor(() => expect(files).toHaveLength(1))
+    const lines = (await files[0]!.text()).trim().split('\n')
     expect(lines).toHaveLength(31)
+  })
+
+  it('says so when the export stops at the row limit', async () => {
+    await seedForTest({
+      categories,
+      transactions: Array.from({ length: 30 }, () => makeTransaction()),
+    })
+    // The real limit is 10,000 rows, too many for a test, so the export answers with fewer.
+    apiServer.use(
+      http.get('*/api/transactions/export', () =>
+        HttpResponse.json(Array.from({ length: 10 }, () => makeTransaction())),
+      ),
+    )
+    const files = captureDownloads()
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('30 transactions')
+    await user.click(screen.getByRole('button', { name: 'Export CSV' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Export incomplete' })
+    expect(dialog).toHaveTextContent('The file has the first 10 of 30 transactions')
+    expect(files).toHaveLength(1)
   })
 })

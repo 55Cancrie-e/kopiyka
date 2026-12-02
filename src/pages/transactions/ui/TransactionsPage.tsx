@@ -40,7 +40,7 @@ export function TransactionsPage() {
         <div className="flex flex-wrap gap-2">
           <CsvActions
             filters={filters}
-            canExport={(page?.total ?? 0) > 0}
+            total={page?.total ?? 0}
             categories={categories}
             categoriesById={categoriesById}
             canImport={categoriesQuery.isSuccess}

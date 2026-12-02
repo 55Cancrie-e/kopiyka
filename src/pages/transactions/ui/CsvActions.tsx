@@ -12,11 +12,17 @@ import { type ImportReport, ImportSummary } from './ImportSummary'
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 
+interface Notice {
+  title: string
+  message: string
+  failed?: boolean
+}
+
 interface Props {
   /** The page's filters, so "Export" downloads every match, not just the visible page. */
   filters: TransactionFilters
-  /** False when nothing matches the filters. */
-  canExport: boolean
+  /** How many transactions match the filters. */
+  total: number
   categories: Category[]
   categoriesById: Map<string, Category>
   /** Import needs the categories to match names, so it waits until they have loaded. */
@@ -27,12 +33,12 @@ interface Props {
  * Import and Export CSV buttons. Export downloads what the filters show; import adds rows whose
  * category already exists and reports the rows it skipped.
  */
-export function CsvActions({ filters, canExport, categories, categoriesById, canImport }: Props) {
+export function CsvActions({ filters, total, categories, categoriesById, canImport }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const importTransactions = useImportTransactions()
   const [report, setReport] = useState<ImportReport | null>(null)
   const [exporting, setExporting] = useState(false)
-  const [exportError, setExportError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<Notice | null>(null)
 
   const exportCsv = async () => {
     setExporting(true)
@@ -40,7 +46,12 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
     try {
       transactions = await apiClient.transactions.export(filters)
     } catch (error) {
-      setExportError(error instanceof Error ? error.message : 'Try again in a moment.')
+      const reason = error instanceof Error ? error.message : 'Try again in a moment.'
+      setNotice({
+        title: 'Export failed',
+        message: `Nothing was exported. ${reason}`,
+        failed: true,
+      })
       return
     } finally {
       setExporting(false)
@@ -53,6 +64,16 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
     link.download = `kopiyka-${todayIso()}.csv`
     link.click()
     URL.revokeObjectURL(url)
+    // The API sends at most 10,000 rows.
+    if (transactions.length < total) {
+      const count = (n: number) => n.toLocaleString('en-US')
+      setNotice({
+        title: 'Export incomplete',
+        message:
+          `The file has the first ${count(transactions.length)} of ${count(total)} transactions, ` +
+          'in the current order. Narrow the filters to export the rest.',
+      })
+    }
   }
 
   const importFile = async (file: File) => {
@@ -91,21 +112,17 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
         <Upload className="size-4" aria-hidden />
         {importTransactions.isPending ? 'Importing…' : 'Import CSV'}
       </Button>
-      <Button onClick={() => void exportCsv()} disabled={!canExport || exporting}>
+      <Button onClick={() => void exportCsv()} disabled={total === 0 || exporting}>
         <Download className="size-4" aria-hidden />
         {exporting ? 'Exporting…' : 'Export CSV'}
       </Button>
 
-      <Dialog
-        open={exportError !== null}
-        onClose={() => setExportError(null)}
-        title="Export failed"
-      >
-        <p role="alert" className="text-expense">
-          Nothing was exported. {exportError}
+      <Dialog open={notice !== null} onClose={() => setNotice(null)} title={notice?.title ?? ''}>
+        <p role="alert" className={notice?.failed ? 'text-expense' : undefined}>
+          {notice?.message}
         </p>
         <div className="mt-5 flex justify-end">
-          <Button variant="primary" onClick={() => setExportError(null)}>
+          <Button variant="primary" onClick={() => setNotice(null)}>
             Done
           </Button>
         </div>
