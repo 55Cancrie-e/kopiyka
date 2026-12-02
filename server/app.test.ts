@@ -9,3 +9,18 @@ describe('API', () => {
     expect(await response.json()).toMatchObject({ error: { code: 'not_found' } })
   })
 })
+
+describe('error handling', () => {
+  it('hides internal errors', async () => {
+    const { createApp } = await import('./app')
+    const broken = createApp(async () => {
+      throw new Error('connection refused at 10.0.0.5')
+    })
+    const response = await broken.request('/api/session', { method: 'POST' })
+    const body = (await response.json()) as { error: { code: string } }
+
+    expect(response.status).toBe(500)
+    expect(body.error.code).toBe('internal_error')
+    expect(JSON.stringify(body)).not.toMatch(/10\.0\.0\.5/)
+  })
+})
