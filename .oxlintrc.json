@@ -3,14 +3,19 @@
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }],
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
     "no-restricted-imports": [
       "error",
       {
         "patterns": [
           {
-            "group": ["@/server/*"],
-            "message": "Reach the backend through apiClient from @/shared/api."
+            "group": ["@/server/*", "**/server/*", "**/server"],
+            "message": "The app reaches the backend only through apiClient from @/shared/api."
           }
         ]
       }
@@ -18,13 +23,48 @@
   },
   "overrides": [
     {
+      "files": ["server/**", "scripts/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/**"],
+                "message": "The server never imports frontend code; share it through @contract."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["contract/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["@/**", "**/server/*", "**/server"],
+                "message": "The contract depends on neither the app nor the server."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
       "files": [
         "src/shared/api/client.ts",
         "src/main.tsx",
         "src/**/*.test.ts",
-        "src/**/*.test.tsx"
+        "src/**/*.test.tsx",
+        "src/test/**"
       ],
-      "rules": { "no-restricted-imports": "off" }
+      "rules": {
+        "no-restricted-imports": "off"
+      }
     }
   ]
 }
