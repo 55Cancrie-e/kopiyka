@@ -14,7 +14,7 @@
       {
         "patterns": [
           {
-            "group": ["@/server/*", "**/server/*", "**/server"],
+            "group": ["@/server/**", "**/server/**", "**/server"],
             "message": "The app reaches the backend only through apiClient from @/shared/api."
           }
         ]
@@ -46,7 +46,7 @@
           {
             "patterns": [
               {
-                "group": ["@/**", "**/server/*", "**/server"],
+                "group": ["@/**", "**/server/**", "**/server"],
                 "message": "The contract depends on neither the app nor the server."
               }
             ]
@@ -55,13 +55,7 @@
       }
     },
     {
-      "files": [
-        "src/shared/api/client.ts",
-        "src/main.tsx",
-        "src/**/*.test.ts",
-        "src/**/*.test.tsx",
-        "src/test/**"
-      ],
+      "files": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test/**"],
       "rules": {
         "no-restricted-imports": "off"
       }
