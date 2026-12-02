@@ -15,7 +15,8 @@ export function useAuthenticate(mode: AuthMode) {
 }
 
 /**
- * Signs out and continues as a fresh guest. Forgets that a member was here first, so the
+ * Signs out and continues as a fresh guest. Forgets that a member was here in the same step as
+ * the switch (until then the app still shows the member, who would set it again), so the
  * "You've been signed out" notice stays for sessions that end on their own.
  */
 export function useSignOut() {
@@ -24,9 +25,11 @@ export function useSignOut() {
   return useMutation({
     mutationFn: async () => {
       await apiClient.auth.signOut()
-      setWasMember(false)
       return apiClient.session.ensure()
     },
-    onSuccess: replaceSession,
+    onSuccess: (guest) => {
+      setWasMember(false)
+      return replaceSession(guest)
+    },
   })
 }

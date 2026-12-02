@@ -9,8 +9,8 @@ export function useChangePassword() {
 }
 
 /**
- * Deletes the account and continues as a fresh guest. Forgets that a member was here before the
- * switch, so no "You've been signed out" notice follows a deletion on purpose.
+ * Deletes the account and continues as a fresh guest. Forgets that a member was here in the same
+ * step as the switch, so no "You've been signed out" notice follows a deletion on purpose.
  */
 export function useDeleteAccount() {
   const replaceSession = useReplaceSession()
@@ -18,9 +18,11 @@ export function useDeleteAccount() {
   return useMutation({
     mutationFn: async (input: DeleteAccountInput) => {
       await apiClient.account.delete(input)
-      setWasMember(false)
       return apiClient.session.ensure()
     },
-    onSuccess: replaceSession,
+    onSuccess: (guest) => {
+      setWasMember(false)
+      return replaceSession(guest)
+    },
   })
 }

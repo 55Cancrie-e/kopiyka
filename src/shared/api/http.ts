@@ -11,6 +11,7 @@ interface RequestOptions {
 }
 
 const NETWORK_ERROR = "Can't reach the server. Check your connection and try again."
+const NOT_SAVED = "Your session ended, so this wasn't saved."
 const UNEXPECTED_ANSWER = 'The server sent an unexpected answer.'
 
 /** `/api` on the page's own origin. Absolute, because the test environment has no base URL. */
@@ -75,7 +76,8 @@ export function startSession() {
  * Calls the API and returns its JSON, checked against `schema` (nothing for 204). Error answers,
  * and answers that do not match the schema, become `ApiError`. When
  * the session has ended (`401 no_session`, e.g. a tab left open for weeks) it starts a new
- * session, shared with any other request that hit the same wall, and repeats the request once.
+ * session, shared with any other request that hit the same wall, and repeats a read once. A
+ * write is not repeated: it was meant for the old user, not the new guest.
  */
 export async function request<T>(
   method: Method,
@@ -88,6 +90,7 @@ export async function request<T>(
     const error = await toApiError(response)
     if (error.code !== 'no_session') throw error
     await renewSession()
+    if (method !== 'GET') throw new ApiError(401, 'no_session', NOT_SAVED)
     response = await send(method, path, options)
   }
   if (!response.ok) throw await toApiError(response)

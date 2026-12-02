@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query'
 import type { TransactionPage } from '@contract/api'
 import type { TransactionFilters } from '@contract/filters'
-import { apiClient, type TransactionInput } from '@/shared/api'
+import { ApiError, apiClient, type TransactionInput } from '@/shared/api'
 
 /** Query keys for transactions. Invalidate `transactionKeys.all` after any change. */
 export const transactionKeys = {
@@ -98,7 +98,9 @@ export function useDeleteTransaction() {
       })
       return { previous }
     },
-    onError: (_error, _id, context) => {
+    onError: (error, _id, context) => {
+      // After an ended session the cache was reset for the new user; the old pages must not return.
+      if (error instanceof ApiError && error.code === 'no_session') return
       for (const [key, page] of context?.previous ?? []) queryClient.setQueryData(key, page)
     },
     onSettled: () => refreshAfterChange(queryClient),

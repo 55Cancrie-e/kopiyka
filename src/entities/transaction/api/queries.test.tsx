@@ -52,4 +52,25 @@ describe('useDeleteTransaction', () => {
     expect(ids(all)).toEqual(['a', 'b'])
     expect(ids(searched)).toEqual(['b'])
   })
+
+  it('puts nothing back when the session ended, since the cache now belongs to someone else', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const all = transactionKeys.list(DEFAULT_FILTERS)
+    queryClient.setQueryData(all, page(['a', 'b']))
+    apiServer.use(
+      http.delete('*/api/transactions/:id', () =>
+        HttpResponse.json({ error: { code: 'no_session', message: 'Gone.' } }, { status: 401 }),
+      ),
+    )
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    )
+    const { result } = renderHook(() => useDeleteTransaction(), { wrapper })
+
+    act(() => result.current.mutate('a'))
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error).toMatchObject({ code: 'no_session' })
+    expect(queryClient.getQueryData<TransactionPage>(all)?.items.map((t) => t.id)).toEqual(['b'])
+  })
 })
