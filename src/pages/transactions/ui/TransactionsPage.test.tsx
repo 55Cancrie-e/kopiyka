@@ -47,6 +47,22 @@ describe('TransactionsPage', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
+  it('groups thousands in the amount as it is typed', async () => {
+    const user = userEvent.setup()
+    renderPage()
+
+    await user.click(await screen.findByRole('button', { name: 'Add your first transaction' }))
+    const dialog = screen.getByRole('dialog', { name: 'Add transaction' })
+    const amount = within(dialog).getByLabelText('Amount')
+    await user.type(amount, '12500,5')
+    expect(amount).toHaveValue('12,500.5')
+
+    await user.selectOptions(within(dialog).getByLabelText('Category'), 'Groceries')
+    await user.click(within(dialog).getByRole('button', { name: 'Add transaction' }))
+    const row = await screen.findByRole('row', { name: /Groceries/ })
+    expect(within(row).getByText('-₴12,500.50')).toBeInTheDocument()
+  })
+
   it('explains what is missing instead of saving', async () => {
     const user = userEvent.setup()
     renderPage()

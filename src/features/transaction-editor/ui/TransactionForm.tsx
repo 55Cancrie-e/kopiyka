@@ -9,6 +9,7 @@ import {
   useSaveTransaction,
 } from '@/entities/transaction'
 import { describedBy } from '@/shared/lib/a11y'
+import { AmountInput } from '@/shared/ui/AmountInput'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
@@ -87,15 +88,19 @@ export function TransactionForm({ transaction, categories, onDone }: Transaction
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Amount" htmlFor="amount" error={errors.amount?.message}>
-          <Input
-            id="amount"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="0.00"
-            data-autofocus
-            aria-invalid={Boolean(errors.amount)}
-            aria-describedby={describedBy('amount')}
-            {...register('amount')}
+          <Controller
+            control={control}
+            name="amount"
+            render={({ field }) => (
+              <AmountInput
+                id="amount"
+                placeholder="0.00"
+                data-autofocus
+                aria-invalid={Boolean(errors.amount)}
+                aria-describedby={describedBy('amount')}
+                {...field}
+              />
+            )}
           />
         </Field>
 

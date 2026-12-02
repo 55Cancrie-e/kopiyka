@@ -12,6 +12,7 @@ import {
 import { describedBy } from '@/shared/lib/a11y'
 import { cn } from '@/shared/lib/cn'
 import { toAmountInput } from '@/shared/lib/money'
+import { AmountInput } from '@/shared/ui/AmountInput'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
@@ -137,14 +138,18 @@ export function CategoryForm({ category, categories, inUse, onDone }: CategoryFo
           error={errors.budget?.message}
           hint="Leave empty if you don't want a limit."
         >
-          <Input
-            id="category-budget"
-            inputMode="decimal"
-            autoComplete="off"
-            placeholder="No limit"
-            aria-invalid={Boolean(errors.budget)}
-            aria-describedby={describedBy('category-budget')}
-            {...register('budget')}
+          <Controller
+            control={control}
+            name="budget"
+            render={({ field }) => (
+              <AmountInput
+                id="category-budget"
+                placeholder="No limit"
+                aria-invalid={Boolean(errors.budget)}
+                aria-describedby={describedBy('category-budget')}
+                {...field}
+              />
+            )}
           />
         </Field>
       )}
