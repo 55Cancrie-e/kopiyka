@@ -23,8 +23,8 @@ export function useSignOut() {
   const setWasMember = useSettings((state) => state.setWasMember)
   return useMutation({
     mutationFn: async () => {
-      setWasMember(false)
       await apiClient.auth.signOut()
+      setWasMember(false)
       return apiClient.session.ensure()
     },
     onSuccess: replaceSession,
