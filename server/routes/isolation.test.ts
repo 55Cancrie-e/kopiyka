@@ -67,4 +67,26 @@ describe('user isolation', () => {
     const ownerStill = await owner.call('GET', '/api/transactions?q=secret')
     expect(ownerStill.body.total).toBe(1)
   })
+
+  it('keeps accounts apart', async () => {
+    const owner = await asGuest(app)
+    await owner.call('POST', '/api/auth/sign-up', {
+      email: 'owner@example.com',
+      password: 'owner password',
+    })
+    const ownerCategories = (await owner.call('GET', '/api/categories')).body
+    const stranger = await asGuest(app)
+    const strangerCategories = (await stranger.call('GET', '/api/categories')).body
+
+    const deletion = await stranger.call('DELETE', '/api/account', { password: 'owner password' })
+    const guess = await stranger.call('POST', '/api/auth/sign-in', {
+      email: 'owner@example.com',
+      password: 'a wrong guess',
+    })
+
+    expect(deletion.status).toBe(403)
+    expect(guess.status).toBe(401)
+    expect((await stranger.call('GET', '/api/categories')).body).toEqual(strangerCategories)
+    expect((await owner.call('GET', '/api/categories')).body).toEqual(ownerCategories)
+  })
 })

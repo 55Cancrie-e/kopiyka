@@ -47,7 +47,7 @@ describe('request', () => {
     apiServer.use(
       http.post('*/api/session', () => {
         sessions += 1
-        return HttpResponse.json({ user: { id: 'u', kind: 'guest' } })
+        return HttpResponse.json({ user: { id: 'u', kind: 'guest', email: null } })
       }),
       http.get('*/api/things', () => {
         calls += 1
@@ -64,7 +64,9 @@ describe('request', () => {
 
   it('gives up after one renewal', async () => {
     apiServer.use(
-      http.post('*/api/session', () => HttpResponse.json({ user: { id: 'u', kind: 'guest' } })),
+      http.post('*/api/session', () =>
+        HttpResponse.json({ user: { id: 'u', kind: 'guest', email: null } }),
+      ),
       http.get('*/api/things', () =>
         HttpResponse.json({ error: { code: 'no_session', message: 'Gone.' } }, { status: 401 }),
       ),
@@ -80,7 +82,7 @@ describe('request', () => {
       http.post('*/api/session', async () => {
         sessions += 1
         await new Promise((resolve) => setTimeout(resolve, 20))
-        return HttpResponse.json({ user: { id: 'u', kind: 'guest' } })
+        return HttpResponse.json({ user: { id: 'u', kind: 'guest', email: null } })
       }),
       http.get('*/api/things/:name', ({ params }) => {
         const name = String(params.name)
@@ -107,5 +109,54 @@ describe('request', () => {
     expect(results).toEqual([{ name: 'a' }, { name: 'b' }, { name: 'c' }])
     expect(sessions).toBe(1)
     expect(renewed).toBe(1)
+  })
+
+  it('hands listeners the new session', async () => {
+    const fresh = { user: { id: 'new', kind: 'guest', email: null } }
+    let ended = true
+    apiServer.use(
+      http.post('*/api/session', () => {
+        ended = false
+        return HttpResponse.json(fresh)
+      }),
+      http.get('*/api/things', () =>
+        ended
+          ? HttpResponse.json({ error: { code: 'no_session', message: 'Gone.' } }, { status: 401 })
+          : HttpResponse.json({ ok: true }),
+      ),
+    )
+    const seen: unknown[] = []
+    const stop = onSessionRenewed((session) => seen.push(session))
+
+    await request('GET', '/things', thing)
+
+    stop()
+    expect(seen).toEqual([fresh])
+  })
+
+  it('does not repeat a write after renewing the session', async () => {
+    let sessions = 0
+    let writes = 0
+    apiServer.use(
+      http.post('*/api/session', () => {
+        sessions += 1
+        return HttpResponse.json({ user: { id: 'new', kind: 'guest', email: null } })
+      }),
+      http.post('*/api/things', () => {
+        writes += 1
+        return HttpResponse.json(
+          { error: { code: 'no_session', message: 'Gone.' } },
+          { status: 401 },
+        )
+      }),
+    )
+
+    await expect(request('POST', '/things', thing, { body: { ok: true } })).rejects.toMatchObject({
+      status: 401,
+      code: 'no_session',
+      message: "Your session ended, so this wasn't saved.",
+    })
+    expect(sessions).toBe(1)
+    expect(writes).toBe(1)
   })
 })

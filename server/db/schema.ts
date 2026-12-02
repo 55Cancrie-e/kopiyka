@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm'
 import {
   bigint,
+  check,
   date,
   foreignKey,
   index,
@@ -13,16 +15,40 @@ import {
 const kinds = ['guest', 'member'] as const
 const types = ['income', 'expense'] as const
 
-/** A visitor. Everyone starts as a guest; phase 3 turns a guest into a member on sign-up. */
+/**
+ * A visitor. Everyone starts as a guest; signing up turns the guest into a member with an email
+ * (trimmed and lowercased) and a password hash. Guests have neither, members both.
+ */
 export const users = pgTable(
   'users',
   {
     id: uuid('id').primaryKey().defaultRandom(),
     kind: text('kind', { enum: kinds }).notNull().default('guest'),
+    email: text('email').unique(),
+    /** `scrypt$N$r$p$salt$hash`, see server/lib/passwords.ts. */
+    passwordHash: text('password_hash'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
     lastSeenAt: timestamp('last_seen_at', { withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [index('users_kind_last_seen_idx').on(t.kind, t.lastSeenAt)],
+  (t) => [
+    index('users_kind_last_seen_idx').on(t.kind, t.lastSeenAt),
+    check(
+      'users_credentials_check',
+      sql`(${t.kind} = 'member' and ${t.email} is not null and ${t.passwordHash} is not null)
+        or (${t.kind} = 'guest' and ${t.email} is null and ${t.passwordHash} is null)`,
+    ),
+  ],
+)
+
+/** One failed password check for an email (known or not). Rows older than 15 minutes are pruned. */
+export const signInAttempts = pgTable(
+  'sign_in_attempts',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    emailKey: text('email_key').notNull(),
+    attemptedAt: timestamp('attempted_at', { withTimezone: true }).notNull(),
+  },
+  (t) => [index('sign_in_attempts_email_idx').on(t.emailKey, t.attemptedAt)],
 )
 
 /** A signed-in browser. `id` is the SHA-256 of the cookie token, never the token itself. */

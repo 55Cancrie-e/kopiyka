@@ -34,6 +34,17 @@ describe('cross-site requests', () => {
     expect(response.headers.get('set-cookie')).toBeNull()
   })
 
+  it('refuses a cross-site sign-in', async () => {
+    const response = await app.request('/api/auth/sign-in', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' },
+      body: JSON.stringify({ email: 'ann@example.com', password: 'correct horse' }),
+    })
+
+    expect(response.status).toBe(403)
+    expect(response.headers.get('set-cookie')).toBeNull()
+  })
+
   it('refuses a JSON body sent as text/plain', async () => {
     const { cookie, call } = await asGuest(app)
     const before = (await call('GET', '/api/transactions')).body.total

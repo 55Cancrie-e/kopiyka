@@ -75,17 +75,19 @@ component → entity hook (TanStack Query) → apiClient → HTTP /api → Hono 
   its types from the same schemas.
 - **apiClient** (`shared/api/client.ts`) is the app's only way to the API. `shared/api/http.ts`
   sends JSON, turns error answers into `ApiError` and, when a session has ended (`401 no_session`),
-  starts a new one once and repeats the request.
+  starts a new one once and repeats a read. A write fails with "Your session ended, so this wasn't
+  saved." instead: it was meant for the old user.
 - **Errors.** Every non-2xx answer is `{ error: { code, message, details? } }`. Services throw
   `ApiError` with a status and a code; anything unexpected becomes `500 internal_error` and is only
   logged on the server.
 - **Server state** lives in TanStack Query. Lists keep the previous page on screen while the next
   loads, and a delete disappears from every cached list at once and comes back if it fails.
-  Zustand (`shared/preferences`) only holds the theme and currency.
+  Zustand (`shared/preferences`) only holds the theme, the currency and whether a member was
+  signed in in this browser.
 
 ## Guests and sessions
 
-There is no sign-in yet. Instead every visitor gets a guest workspace:
+Every visitor starts with a guest workspace, and can turn it into an account (next section):
 
 1. Before rendering any page, the app's `SessionGate` calls `POST /api/session` once.
 2. Without a valid cookie the server creates a guest user, seeds the demo data (dated by the
@@ -95,23 +97,59 @@ There is no sign-in yet. Instead every visitor gets a guest workspace:
 3. Every other route needs the session and only touches rows with that user's id. Postgres backs
    this up: a transaction can only point at a category of the same user.
 4. Sessions renew when under 15 days are left. Guests not seen for 14 days are deleted with their
-   data, a batch at a time, whenever a new guest arrives.
+   data, a batch at a time, whenever a new guest arrives. Members are never deleted this way.
 5. Other websites cannot act with the cookie: the API refuses requests the browser marks
    `Sec-Fetch-Site: cross-site` and accepts writes only as `application/json`, which a page on
    another site cannot send without a preflight the API never allows.
 6. If a session ends while a tab is open, the first requests to notice share one renewal and the
-   app refetches everything, because the data now belongs to the new workspace.
+   app drops everything it had loaded (`replaceSession` resets every query but the session),
+   because the data belongs to the old user.
+
+## Accounts
+
+`users.email` (trimmed and lowercased, unique) and `users.password_hash` are empty for a guest and
+set for a member; a check constraint keeps it that way. The routes, all under `/api`:
+
+| Route                   | Body                  | Does                                                                                                                                                               |
+| ----------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /auth/sign-up`    | `{ email, password }` | The session's guest becomes a member; its data stays. `409 email_taken`, `409 already_member`                                                                      |
+| `POST /auth/sign-in`    | `{ email, password }` | Opens the account. A guest this browser held is deleted with its data; another member's session here only ends. `401 invalid_credentials`, `429 too_many_attempts` |
+| `POST /auth/sign-out`   | `{}`                  | Ends the session and clears the cookie (`204`). The app then calls `POST /session` for a fresh guest                                                               |
+| `PUT /account/password` | `{ current, next }`   | New password; the account's other sessions end, this one stays (`204`)                                                                                             |
+| `DELETE /account`       | `{ password }`        | Deletes the user, its data and sessions, and clears the cookie (`204`)                                                                                             |
+
+Sign-up and sign-in answer `{ user }` like `POST /session` and replace the cookie with a new token.
+The account routes answer `403 not_member` to a guest.
+
+- **Passwords** are 8 to 128 characters, never trimmed, NFKC-normalised, and hashed with Node's
+  `crypto.scrypt` (N = 2^15, r = 8, p = 1, 16-byte salt, 64-byte key). The hash is stored as
+  `scrypt$N$r$p$salt$hash`, so the cost can rise later without breaking old hashes
+  (`server/lib/passwords.ts`).
+- **Same answer for unknown and wrong.** Sign-in says "Email or password is incorrect." either way,
+  and an unknown email is still checked against a dummy hash so it takes as long.
+- **Attempt limit.** Every failed password check writes a row to `sign_in_attempts`. With five rows
+  for an email in the last 15 minutes, checks for that email answer `429` until the window passes;
+  a success deletes the email's rows. The limit covers sign-in, Change password and Delete account
+  (`server/services/accounts.ts`).
+- **On the app side** `entities/session` owns the session query and `replaceSession`, which every
+  switch of user goes through. `features/auth` has the sign-up and sign-in form, Sign out and the
+  "You've been signed out" notice; `pages/sign-in` and `pages/sign-up` send members to the
+  dashboard; Settings has the Account section.
+- **Signed-out notice.** The preferences store remembers that a member was signed in here. If the
+  session then turns out to be a guest (it expired, or the account was deleted elsewhere), the app
+  says so until the notice is closed. Signing out and deleting the account clear the flag in the same step as the switch to the new
+  guest, so they show nothing.
 
 ## The server
 
 ```
 server/
   app.ts          createApp(getDatabase): middleware, routes, error handling
-  routes/         one file per resource: session, categories, transactions, stats, data
+  routes/         one file per resource: session, auth, account, categories, transactions, stats, data
   services/       business rules, all scoped by user id, no HTTP
   http/           session cookie, request validation, error answers
   db/             Drizzle schema, migrations, clients (Neon or PGlite), demo seed
-  lib/            pure helpers such as month statistics
+  lib/            pure helpers such as month statistics and password hashing
   dev.ts          local server for npm run dev
   vercel.ts       the Vercel Function entry
 ```
@@ -132,7 +170,8 @@ server/
   fresh PGlite database per file.
 - `src/**` runs in jsdom (project `web`). MSW sends every `/api/*` request to the real Hono app in
   the same process, on an in-memory database, with a cookie jar like a browser's. Each test starts
-  as an empty guest; `seedForTest` fills in fixtures.
+  as an empty guest; `seedForTest` fills in fixtures, `startMember` signs the browser in to an
+  account and `createAccount` makes one without touching the browser.
 
 ## Where new code goes
 
@@ -155,10 +194,8 @@ For readers who think in atomic design:
 - Templates are `app/layouts`.
 - Pages are `pages`.
 
-## Next step: sign-in
+## Next step: password reset
 
-1. `users.kind` becomes `member` on sign-up; the guest's rows already carry their `user_id`, so the
-   data stays.
-2. Add sign-up / sign-in routes next to `POST /api/session`, and keep the same cookie.
-3. On the app side: `entities/session` for the current user, `features/auth` for the forms, a
-   `pages/sign-in` page and a guard in `app/router`.
+Nothing sends email yet. With an email provider, reset needs a `password_resets` table (a hashed
+token and an expiry) and two routes: one that emails a link, one that sets the new password and
+ends the account's sessions. Email confirmation would add `users.email_verified_at`.

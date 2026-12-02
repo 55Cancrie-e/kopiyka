@@ -36,6 +36,18 @@ export const routes: RouteObject[] = [
           Component: (await import('@/pages/settings')).SettingsPage,
         }),
       },
+      {
+        path: 'sign-in',
+        lazy: async () => ({
+          Component: (await import('@/pages/sign-in')).SignInPage,
+        }),
+      },
+      {
+        path: 'sign-up',
+        lazy: async () => ({
+          Component: (await import('@/pages/sign-up')).SignUpPage,
+        }),
+      },
       { path: '*', Component: NotFoundPage },
     ],
   },

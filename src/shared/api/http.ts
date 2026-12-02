@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { apiErrorBodySchema, sessionSchema } from '@contract/api'
+import { apiErrorBodySchema, type Session, sessionSchema } from '@contract/api'
 import { todayIso } from '@contract/dates'
 import { ApiError } from '@contract/errors'
 
@@ -11,6 +11,7 @@ interface RequestOptions {
 }
 
 const NETWORK_ERROR = "Can't reach the server. Check your connection and try again."
+const NOT_SAVED = "Your session ended, so this wasn't saved."
 const UNEXPECTED_ANSWER = 'The server sent an unexpected answer.'
 
 /** `/api` on the page's own origin. Absolute, because the test environment has no base URL. */
@@ -42,14 +43,14 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'internal_error', UNEXPECTED_ANSWER)
 }
 
-const renewedListeners = new Set<() => void>()
+const renewedListeners = new Set<(session: Session) => void>()
 let renewing: Promise<void> | undefined
 
 /**
- * Runs `listener` after an ended session was replaced, so the app can refetch everything: data
- * loaded before belongs to the old workspace. Returns a function that removes the listener.
+ * Runs `listener` with the new session after an ended one was replaced, so the app can drop
+ * everything loaded before: it belongs to the old user. Returns a function that removes it.
  */
-export function onSessionRenewed(listener: () => void): () => void {
+export function onSessionRenewed(listener: (session: Session) => void): () => void {
   renewedListeners.add(listener)
   return () => renewedListeners.delete(listener)
 }
@@ -57,8 +58,8 @@ export function onSessionRenewed(listener: () => void): () => void {
 /** One renewal at a time: parallel requests that all hit an ended session share it. */
 function renewSession(): Promise<void> {
   renewing ??= startSession()
-    .then(() => {
-      for (const listener of renewedListeners) listener()
+    .then((session) => {
+      for (const listener of renewedListeners) listener(session)
     })
     .finally(() => {
       renewing = undefined
@@ -75,7 +76,8 @@ export function startSession() {
  * Calls the API and returns its JSON, checked against `schema` (nothing for 204). Error answers,
  * and answers that do not match the schema, become `ApiError`. When
  * the session has ended (`401 no_session`, e.g. a tab left open for weeks) it starts a new
- * session, shared with any other request that hit the same wall, and repeats the request once.
+ * session, shared with any other request that hit the same wall, and repeats a read once. A
+ * write is not repeated: it was meant for the old user, not the new guest.
  */
 export async function request<T>(
   method: Method,
@@ -88,6 +90,7 @@ export async function request<T>(
     const error = await toApiError(response)
     if (error.code !== 'no_session') throw error
     await renewSession()
+    if (method !== 'GET') throw new ApiError(401, 'no_session', NOT_SAVED)
     response = await send(method, path, options)
   }
   if (!response.ok) throw await toApiError(response)

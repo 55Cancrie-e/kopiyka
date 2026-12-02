@@ -4,7 +4,7 @@ A small personal finance tracker. Log what comes in and what goes out, set month
 category and see where the money went. Named after the kopiyka, the smallest Ukrainian coin.
 
 **Live demo:** https://kopiyka-phi.vercel.app (every visitor gets their own workspace with demo
-data; it is deleted after 14 days without a visit)
+data. Create an account to keep it; a guest workspace is deleted after 14 days without a visit)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png" />
@@ -21,6 +21,9 @@ data; it is deleted after 14 days without a visit)
   disappears at once and comes back if the request fails.
 - **CSV import and export.** Bad rows are skipped and reported by line number.
 - **Budgets:** categories with colours and optional monthly limits.
+- **Accounts.** Sign up with an email and a password to keep the workspace, sign in from any
+  browser, change the password or delete the account. Without an account everything still works,
+  as a guest.
 - **Settings:** UAH, USD or EUR display, light, dark or system theme, reset to demo or empty data.
 - Works on phones, keyboard friendly, respects reduced motion.
 
@@ -50,14 +53,19 @@ data; it is deleted after 14 days without a visit)
   the two cannot drift apart.
 - **Guest workspaces instead of a shared demo.** The first request creates a guest user, seeds the
   demo data and sets an httpOnly session cookie (only its hash is stored). Nobody can see or change
-  anyone else's data, and inactive guests are cleaned up after 14 days. Sign-in can later turn a
-  guest into an account without moving data.
+  anyone else's data, and inactive guests are cleaned up after 14 days. Signing up turns the guest
+  into an account in place, so nothing is copied.
+- **Accounts on the same sessions, without an auth library.** Passwords are hashed with Node's
+  built-in scrypt. Sign-in answers the same for an unknown email and a wrong password, five wrong
+  passwords for one email lock it for 15 minutes, and the session token is replaced on sign-up and
+  sign-in. Nothing sends email yet, so a forgotten password cannot be reset.
 - **The server does the filtering.** Search, filters, sorting, paging and totals are SQL; the page
   sends its URL filters as query parameters. Month statistics come from the API too.
 - **The app reaches the API only through `apiClient`** in `shared/api`, via TanStack Query.
-  Error answers become one `ApiError`; an ended session is renewed once and the request retried.
+  Error answers become one `ApiError`; an ended session is renewed once and a read is retried. A write is not, so it never lands in a
+  different workspace.
 - **Server state and UI state are kept apart.** Transactions and categories go through TanStack
-  Query; Zustand only holds the theme and currency.
+  Query; Zustand only holds the theme, the currency and whether a member was signed in here.
 - **Feature-Sliced Design, pages first.** Layers with a one-way import rule and a public API per
   slice, enforced by a linter. Code moves out of a page only when a second page needs it, so
   shared layers stay small. One component per file.
@@ -145,8 +153,7 @@ preview deployment its own database branch. Without `DATABASE_URL` the deployed 
 
 ## What I would add next
 
-- Sign-in that turns a guest into an account and keeps their data (see
-  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))
+- Password reset and email confirmation, once there is an email provider
 - Rate limiting for creating guest workspaces
 - Recurring transactions such as rent and subscriptions
 - Ukrainian translation
