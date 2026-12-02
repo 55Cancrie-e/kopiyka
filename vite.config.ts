@@ -37,6 +37,8 @@ export default defineConfig({
           // Each test file starts its own Postgres (PGlite, WebAssembly); give it room when many
           // start at once.
           testTimeout: 20_000,
+          // Server code runs in UTC on Vercel; test it in UTC too, whatever the machine's zone.
+          env: { TZ: 'UTC' },
         },
       },
     ],
