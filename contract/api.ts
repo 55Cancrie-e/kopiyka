@@ -40,6 +40,8 @@ export type BudgetProgress = z.infer<typeof budgetProgressSchema>
 
 /** Everything the dashboard and budgets show for one month. Amounts are in minor units. */
 export const monthSummarySchema = z.object({
+  /** `YYYY-MM`: the month these numbers are for. */
+  month: z.string(),
   income: z.number(),
   expense: z.number(),
   balance: z.number(),

@@ -14,6 +14,7 @@ describe('summarizeMonth', () => {
   const summary = summarizeMonth(transactions, categories, '2026-11')
 
   it('totals income, expenses and balance for the month only', () => {
+    expect(summary.month).toBe('2026-11')
     expect(summary.income).toBe(1000_00)
     expect(summary.expense).toBe(700_00)
     expect(summary.balance).toBe(300_00)

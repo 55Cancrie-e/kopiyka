@@ -29,6 +29,8 @@ describe('DashboardPage', () => {
 
     expect(screen.getByRole('heading', { name: 'October 2026' })).toBeInTheDocument()
     expect(busy()).not.toBeNull()
+    // The numbers on screen are still November's, so they keep November's name.
+    expect(screen.getByText('No transactions in November 2026')).toBeInTheDocument()
 
     release()
     await waitFor(() => expect(busy()).toBeNull())

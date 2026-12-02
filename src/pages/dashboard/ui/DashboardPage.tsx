@@ -90,7 +90,7 @@ export function DashboardPage() {
 
           {summary.transactionCount === 0 ? (
             <EmptyState
-              title={`No transactions in ${formatMonth(month)}`}
+              title={`No transactions in ${formatMonth(summary.month)}`}
               action={
                 <Button variant="primary" onClick={() => setAdding(true)}>
                   Add transaction
@@ -105,8 +105,8 @@ export function DashboardPage() {
                 <SpendingBreakdown summary={summary} />
               </Panel>
               <Panel title="Spending by day">
-                <figure aria-label={`Daily spending in ${formatMonth(month)}`}>
-                  <DailySpendingChart data={summary.daily} month={month} />
+                <figure aria-label={`Daily spending in ${formatMonth(summary.month)}`}>
+                  <DailySpendingChart data={summary.daily} month={summary.month} />
                 </figure>
               </Panel>
               <Panel
