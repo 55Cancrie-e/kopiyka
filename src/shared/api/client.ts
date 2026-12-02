@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import {
   importResultSchema,
+  MAX_EXPORT,
   monthSummarySchema,
   monthTotalsSchema,
   transactionPageSchema,
@@ -34,11 +35,14 @@ export const apiClient = {
       request('GET', '/transactions', transactionPageSchema, {
         query: filtersToParams(filters),
       }),
-    /** Every transaction matching the filters (up to 10,000), for CSV export. */
-    export: (filters: TransactionFilters = DEFAULT_FILTERS) =>
-      request('GET', '/transactions/export', z.array(transactionSchema), {
+    /** Every transaction matching the filters, up to 10,000, for CSV export. */
+    export: async (filters: TransactionFilters = DEFAULT_FILTERS) => {
+      const rows = await request('GET', '/transactions/export', z.array(transactionSchema), {
         query: filtersToParams({ ...filters, page: 1 }),
-      }),
+      })
+      // The API adds one row past the limit when more match.
+      return { transactions: rows.slice(0, MAX_EXPORT), truncated: rows.length > MAX_EXPORT }
+    },
     create: (input: TransactionInput) =>
       request('POST', '/transactions', transactionSchema, { body: input }),
     update: (id: string, input: TransactionInput) =>

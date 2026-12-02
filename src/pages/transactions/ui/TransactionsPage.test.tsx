@@ -2,6 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
+import { MAX_EXPORT } from '@contract/api'
 import { apiServer, seedForTest } from '@/test/api'
 import { categories, makeTransaction } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
@@ -149,10 +150,10 @@ describe('TransactionsPage', () => {
       categories,
       transactions: Array.from({ length: 30 }, () => makeTransaction()),
     })
-    // The real limit is 10,000 rows, too many for a test, so the export answers with fewer.
+    // The API sends one row past the limit when more match; seeding that many is too slow here.
     apiServer.use(
       http.get('*/api/transactions/export', () =>
-        HttpResponse.json(Array.from({ length: 10 }, () => makeTransaction())),
+        HttpResponse.json(Array.from({ length: MAX_EXPORT + 1 }, () => makeTransaction())),
       ),
     )
     const files = captureDownloads()
@@ -163,7 +164,26 @@ describe('TransactionsPage', () => {
     await user.click(screen.getByRole('button', { name: 'Export CSV' }))
 
     const dialog = await screen.findByRole('dialog', { name: 'Export incomplete' })
-    expect(dialog).toHaveTextContent('The file has the first 10 of 30 transactions')
-    expect(files).toHaveLength(1)
+    expect(dialog).toHaveTextContent('The file has the first 10,000 matching transactions')
+    expect((await files[0]!.text()).trim().split('\n')).toHaveLength(MAX_EXPORT + 1)
+  })
+
+  it('refuses a file with an unclosed quote as a whole', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('No transactions yet')
+
+    const file = new File(
+      ['date,type,category,amount,note\n2026-11-01,expense,Groceries,1.00,"oops\n'],
+      'broken.csv',
+      { type: 'text/csv' },
+    )
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, file)
+
+    const dialog = await screen.findByRole('dialog', { name: 'Import finished' })
+    expect(dialog).toHaveTextContent(
+      'Nothing was imported. Line 2 has a quote that is never closed.',
+    )
+    expect(dialog).not.toHaveTextContent('Skipped')
   })
 })

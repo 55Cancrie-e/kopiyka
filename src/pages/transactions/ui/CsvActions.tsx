@@ -1,5 +1,6 @@
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { MAX_EXPORT } from '@contract/api'
 import type { TransactionFilters } from '@contract/filters'
 import type { Category } from '@/entities/category'
 import { useImportTransactions } from '@/entities/transaction'
@@ -21,8 +22,8 @@ interface Notice {
 interface Props {
   /** The page's filters, so "Export" downloads every match, not just the visible page. */
   filters: TransactionFilters
-  /** How many transactions match the filters. */
-  total: number
+  /** False when nothing matches the filters. */
+  canExport: boolean
   categories: Category[]
   categoriesById: Map<string, Category>
   /** Import needs the categories to match names, so it waits until they have loaded. */
@@ -33,7 +34,7 @@ interface Props {
  * Import and Export CSV buttons. Export downloads what the filters show; import adds rows whose
  * category already exists and reports the rows it skipped.
  */
-export function CsvActions({ filters, total, categories, categoriesById, canImport }: Props) {
+export function CsvActions({ filters, canExport, categories, categoriesById, canImport }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const importTransactions = useImportTransactions()
   const [report, setReport] = useState<ImportReport | null>(null)
@@ -42,9 +43,9 @@ export function CsvActions({ filters, total, categories, categoriesById, canImpo
 
   const exportCsv = async () => {
     setExporting(true)
-    let transactions
+    let exported
     try {
-      transactions = await apiClient.transactions.export(filters)
+      exported = await apiClient.transactions.export(filters)
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'Try again in a moment.'
       setNotice({
@@ -57,20 +58,18 @@ export function CsvActions({ filters, total, categories, categoriesById, canImpo
       setExporting(false)
     }
     // The BOM helps Excel recognise UTF-8, so Cyrillic notes survive.
-    const csv = '﻿' + transactionsToCsv(transactions, categoriesById)
+    const csv = '﻿' + transactionsToCsv(exported.transactions, categoriesById)
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
     const link = document.createElement('a')
     link.href = url
     link.download = `kopiyka-${todayIso()}.csv`
     link.click()
     URL.revokeObjectURL(url)
-    // The API sends at most 10,000 rows.
-    if (transactions.length < total) {
-      const count = (n: number) => n.toLocaleString('en-US')
+    if (exported.truncated) {
       setNotice({
         title: 'Export incomplete',
         message:
-          `The file has the first ${count(transactions.length)} of ${count(total)} transactions, ` +
+          `The file has the first ${MAX_EXPORT.toLocaleString('en-US')} matching transactions, ` +
           'in the current order. Narrow the filters to export the rest.',
       })
     }
@@ -81,7 +80,11 @@ export function CsvActions({ filters, total, categories, categoriesById, canImpo
       setReport({ kind: 'failed', message: 'The file is larger than 2 MB.' })
       return
     }
-    const { items, errors } = parseTransactionsCsv(await file.text(), categories)
+    const { items, errors, failure } = parseTransactionsCsv(await file.text(), categories)
+    if (failure) {
+      setReport({ kind: 'failed', message: failure })
+      return
+    }
     if (items.length === 0) {
       setReport({ kind: 'done', imported: 0, errors })
       return
@@ -112,7 +115,7 @@ export function CsvActions({ filters, total, categories, categoriesById, canImpo
         <Upload className="size-4" aria-hidden />
         {importTransactions.isPending ? 'Importing…' : 'Import CSV'}
       </Button>
-      <Button onClick={() => void exportCsv()} disabled={total === 0 || exporting}>
+      <Button onClick={() => void exportCsv()} disabled={!canExport || exporting}>
         <Download className="size-4" aria-hidden />
         {exporting ? 'Exporting…' : 'Export CSV'}
       </Button>

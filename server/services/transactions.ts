@@ -110,7 +110,10 @@ export async function listTransactions(
   }
 }
 
-/** Every match of the filters in the chosen order, for CSV export (up to 10,000 rows). */
+/**
+ * Every match of the filters in the chosen order, for CSV export: up to 10,000 rows, plus one
+ * more when more match, so the client can tell the file is cut short.
+ */
 export async function exportTransactions(
   db: Db,
   userId: string,
@@ -122,7 +125,7 @@ export async function exportTransactions(
     .innerJoin(categories, eq(categories.id, transactions.categoryId))
     .where(await whereFor(db, userId, filters))
     .orderBy(...ORDER[filters.sort])
-    .limit(MAX_EXPORT)
+    .limit(MAX_EXPORT + 1)
   return rows.map((row) => toTransaction(row.transaction))
 }
 

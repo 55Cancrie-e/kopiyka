@@ -97,7 +97,7 @@ describe('parseTransactionsCsv', () => {
     ])
   })
 
-  it('imports nothing when a quote is never closed, instead of losing the rows after it', () => {
+  it('refuses a file with a quote that is never closed, instead of losing the rows after it', () => {
     const text = [
       'date,type,category,amount,note',
       '2026-11-01,expense,Groceries,1.00,ok',
@@ -107,9 +107,34 @@ describe('parseTransactionsCsv', () => {
 
     expect(parseTransactionsCsv(text, categories)).toEqual({
       items: [],
+      errors: [],
+      failure: 'Line 3 has a quote that is never closed.',
+    })
+  })
+
+  it('reports a note that two stray quotes stretched over the next row', () => {
+    const text = [
+      'date,type,category,amount,note',
+      '2026-11-01,expense,Groceries,1.00,"12 inch cable',
+      '2026-11-02,expense,Groceries,2.00,5" screen',
+    ].join('\n')
+
+    expect(parseTransactionsCsv(text, categories)).toEqual({
+      items: [],
       errors: [
-        { line: 3, message: 'Line 3 has a quote that is never closed. Nothing was imported.' },
+        {
+          line: 2,
+          message: 'The note runs over several lines. Check this row for a stray quote.',
+        },
       ],
     })
+  })
+
+  it('reports a note longer than 120 characters instead of cutting it', () => {
+    const text = `date,type,category,amount,note\n2026-11-01,expense,Groceries,1.00,${'a'.repeat(121)}`
+
+    expect(parseTransactionsCsv(text, categories).errors).toEqual([
+      { line: 2, message: 'The note is longer than 120 characters.' },
+    ])
   })
 })
