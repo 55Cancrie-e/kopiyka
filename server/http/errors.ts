@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm/errors'
 import type { Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import type { z } from 'zod'
@@ -20,7 +21,7 @@ export function handleError(error: Error, c: Context) {
       error.status as ContentfulStatusCode,
     )
   }
-  console.error(error)
+  console.error(forLog(error))
   return c.json(
     {
       error: {
@@ -30,6 +31,16 @@ export function handleError(error: Error, c: Context) {
     },
     500,
   )
+}
+
+/**
+ * What to log for an unexpected error. A failed query's own message lists its parameters, which
+ * can be emails and password hashes, so only the query text and the driver's message are kept.
+ */
+function forLog(error: Error): unknown {
+  if (!(error instanceof DrizzleQueryError)) return error
+  const cause = error.cause as { code?: unknown; message?: unknown } | undefined
+  return `Failed query: ${error.query}\ncause: ${String(cause?.code ?? '')} ${String(cause?.message ?? '')}`
 }
 
 /** Parses `value` with `schema`, or throws a 400 that names the first problem and lists all. */

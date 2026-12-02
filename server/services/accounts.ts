@@ -126,10 +126,12 @@ export async function signIn(
   const current = token ? await findSession(db, token, now) : null
 
   const session = await db.transaction(async (tx) => {
-    if (token && current?.user.kind === 'guest') {
-      await tx.delete(users).where(eq(users.id, current.user.id))
-    } else if (token && current) {
+    if (token && current) {
       await deleteSession(tx, token)
+      // Still a guest at this moment: another tab may have just turned it into an account.
+      if (current.user.kind === 'guest') {
+        await tx.delete(users).where(and(eq(users.id, current.user.id), eq(users.kind, 'guest')))
+      }
     }
     return createSession(tx, member.id, now)
   })

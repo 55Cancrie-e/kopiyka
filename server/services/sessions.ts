@@ -149,10 +149,14 @@ export async function deleteInactiveGuests(db: Db, now: Date, limit = 100): Prom
     )
     .limit(limit)
   if (stale.length === 0) return 0
+  // Checked again on delete: a guest may have signed up since the select.
   await db.delete(users).where(
-    inArray(
-      users.id,
-      stale.map((row) => row.id),
+    and(
+      eq(users.kind, 'guest'),
+      inArray(
+        users.id,
+        stale.map((row) => row.id),
+      ),
     ),
   )
   return stale.length
