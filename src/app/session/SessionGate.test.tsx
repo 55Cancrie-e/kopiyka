@@ -28,6 +28,5 @@ describe('SessionGate', () => {
 
     expect(await screen.findByText('0 categories')).toBeInTheDocument()
     expect(log).toEqual(['POST /api/session', 'GET /api/categories'])
-    apiServer.events.removeAllListeners()
   })
 })
