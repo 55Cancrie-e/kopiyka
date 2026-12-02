@@ -88,4 +88,18 @@ describe('database schema', () => {
     })
     await expect(foreign).rejects.toThrow()
   })
+
+  it('refuses a member without credentials', async () => {
+    await expect(db.insert(users).values({ kind: 'member' })).rejects.toThrow()
+  })
+
+  it('refuses a guest with an email', async () => {
+    await expect(db.insert(users).values({ email: 'guest@example.com' })).rejects.toThrow()
+  })
+
+  it('refuses two users with one email', async () => {
+    const member = { kind: 'member', email: 'same@example.com', passwordHash: 'hash' } as const
+    await db.insert(users).values(member)
+    await expect(db.insert(users).values(member)).rejects.toThrow()
+  })
 })

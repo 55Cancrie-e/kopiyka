@@ -47,7 +47,7 @@ describe('request', () => {
     apiServer.use(
       http.post('*/api/session', () => {
         sessions += 1
-        return HttpResponse.json({ user: { id: 'u', kind: 'guest' } })
+        return HttpResponse.json({ user: { id: 'u', kind: 'guest', email: null } })
       }),
       http.get('*/api/things', () => {
         calls += 1
@@ -64,7 +64,9 @@ describe('request', () => {
 
   it('gives up after one renewal', async () => {
     apiServer.use(
-      http.post('*/api/session', () => HttpResponse.json({ user: { id: 'u', kind: 'guest' } })),
+      http.post('*/api/session', () =>
+        HttpResponse.json({ user: { id: 'u', kind: 'guest', email: null } }),
+      ),
       http.get('*/api/things', () =>
         HttpResponse.json({ error: { code: 'no_session', message: 'Gone.' } }, { status: 401 }),
       ),
@@ -80,7 +82,7 @@ describe('request', () => {
       http.post('*/api/session', async () => {
         sessions += 1
         await new Promise((resolve) => setTimeout(resolve, 20))
-        return HttpResponse.json({ user: { id: 'u', kind: 'guest' } })
+        return HttpResponse.json({ user: { id: 'u', kind: 'guest', email: null } })
       }),
       http.get('*/api/things/:name', ({ params }) => {
         const name = String(params.name)

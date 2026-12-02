@@ -63,7 +63,12 @@ export type MonthTotals = z.infer<typeof monthTotalsSchema>
 
 /** Who the current visitor is. Everyone starts as a guest; phase 3 adds members. */
 export const sessionSchema = z.object({
-  user: z.object({ id: z.string(), kind: z.enum(['guest', 'member']) }),
+  user: z.object({
+    id: z.string(),
+    kind: z.enum(['guest', 'member']),
+    /** The account's email; null for a guest. */
+    email: z.string().nullable(),
+  }),
 })
 export type Session = z.infer<typeof sessionSchema>
 
@@ -81,6 +86,11 @@ export const errorCodeSchema = z.enum([
   'category_in_use',
   'database_not_configured',
   'internal_error',
+  'invalid_credentials',
+  'email_taken',
+  'too_many_attempts',
+  'already_member',
+  'not_member',
 ])
 export type ErrorCode = z.infer<typeof errorCodeSchema>
 

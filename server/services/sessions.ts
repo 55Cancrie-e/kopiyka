@@ -18,6 +18,8 @@ const TOUCH_EVERY_MS = 60 * 60 * 1000
 export interface SessionUser {
   id: string
   kind: 'guest' | 'member'
+  /** The account's email; null for a guest. */
+  email: string | null
 }
 
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
@@ -54,7 +56,11 @@ export async function findSession(
     await db.update(users).set({ lastSeenAt: now }).where(eq(users.id, row.user.id))
   }
 
-  return { user: { id: row.user.id, kind: row.user.kind }, expiresAt, renewed }
+  return {
+    user: { id: row.user.id, kind: row.user.kind, email: row.user.email },
+    expiresAt,
+    renewed,
+  }
 }
 
 /**
@@ -93,7 +99,7 @@ export async function ensureSession(
   })
 
   return {
-    user: { id: user.id, kind: user.kind },
+    user: { id: user.id, kind: user.kind, email: user.email },
     token: newToken,
     expiresAt,
     isNew: true,
