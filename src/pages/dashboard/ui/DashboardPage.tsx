@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { useCategories } from '@/entities/category'
 import { useMonthlyTrend, useMonthSummary } from '@/entities/transaction'
 import { TransactionDialog } from '@/features/transaction-editor'
+import { cn } from '@/shared/lib/cn'
 import { formatMonth, shiftMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
@@ -32,6 +33,8 @@ export function DashboardPage() {
   const summary = summaryQuery.data
   const trend = trendQuery.data ?? []
   const failed = summaryQuery.error ?? trendQuery.error ?? categoriesQuery.error
+  // The previous month stays on screen while the next one loads, dimmed so it is not misread.
+  const stale = summaryQuery.isPlaceholderData || trendQuery.isPlaceholderData
 
   return (
     <div className="flex flex-col gap-10">
@@ -76,7 +79,13 @@ export function DashboardPage() {
       ) : !summary || trendQuery.isPending || categoriesQuery.isPending ? (
         <PageSkeleton />
       ) : (
-        <>
+        <div
+          aria-busy={stale}
+          className={cn(
+            'flex flex-col gap-10 motion-safe:transition-opacity',
+            stale && 'opacity-50',
+          )}
+        >
           <BalanceOverview summary={summary} />
 
           {summary.transactionCount === 0 ? (
@@ -120,7 +129,7 @@ export function DashboardPage() {
               </Panel>
             </div>
           )}
-        </>
+        </div>
       )}
 
       <TransactionDialog open={adding} categories={categories} onClose={() => setAdding(false)} />
