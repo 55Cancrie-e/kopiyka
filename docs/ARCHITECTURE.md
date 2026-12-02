@@ -1,34 +1,41 @@
 # Architecture
 
-Kopiyka follows [Feature-Sliced Design](https://feature-sliced.design) 2.1. The code is split into
-layers by how much of the app a piece knows about, and each layer may only use the ones below it.
-The rules are checked by [Steiger](https://github.com/feature-sliced/steiger) as part of
-`npm run lint`, so they hold without anyone having to remember them.
+Kopiyka has three parts in one package:
+
+- `src/` is the app. It follows [Feature-Sliced Design](https://feature-sliced.design) 2.1: the code
+  is split into layers by how much of the app a piece knows about, and each layer may only use the
+  ones below it. [Steiger](https://github.com/feature-sliced/steiger) checks the rules as part of
+  `npm run lint`, so they hold without anyone having to remember them.
+- `server/` is the API: a [Hono](https://hono.dev) app on Node with Postgres through
+  [Drizzle](https://orm.drizzle.team).
+- `contract/` is what both sides agree on: Zod schemas, filter parsing, calendar helpers and the
+  `ApiError` type.
+
+oxlint keeps the three apart: the app never imports `server/`, the server never imports the app,
+and the contract imports neither. Both sides import the contract as `@contract/…`.
+
+## The app's layers
 
 ## Layers
 
 | Layer       | Holds                                                  | In Kopiyka                                                      |
 | ----------- | ------------------------------------------------------ | --------------------------------------------------------------- |
-| `app/`      | What runs once: router, query client, layout, styles   | `router/`, `query/`, `layouts/`, `styles/`                      |
+| `app/`      | What runs once: router, query client, session, layout  | `router/`, `query/`, `session/`, `layouts/`, `styles/`          |
 | `pages/`    | One folder per route                                   | `dashboard`, `transactions`, `budgets`, `settings`, `not-found` |
 | `widgets/`  | Large UI blocks used by several pages or by the layout | `app-header`                                                    |
 | `features/` | User actions used in more than one place               | `transaction-editor` (dashboard and transactions pages)         |
 | `entities/` | Business objects: their types, data hooks, small UI    | `transaction`, `category`                                       |
 | `shared/`   | Code that knows nothing about finance                  | `api/`, `ui/`, `lib/`, `preferences/`                           |
 
-Two folders sit outside the layers on purpose:
-
-- `src/server/` is a stand-in for a backend. It keeps data in `localStorage` and answers with a
-  small delay, so the UI is written as it would be against a real API.
-- `src/test/` holds the test setup, fixtures and a render helper.
+`src/test/` sits outside the layers on purpose: test setup, fixtures, a render helper and the API
+test stand.
 
 ## The import rule
 
 1. A module imports only from layers below its own. A page may use widgets, features, entities and
    shared code; an entity may use only shared code.
-2. Slices on the same layer do not import each other. The one exception is between entities, through
-   an explicit `@x` file: `entities/category/@x/transaction.ts` is everything the transaction entity
-   may know about categories (it needs the type for month statistics).
+2. Slices on the same layer do not import each other. If two entities ever need each other, FSD's
+   `@x` notation makes it explicit: `entities/a/@x/b.ts` is everything entity `b` may know about `a`.
 3. Other code reaches a slice only through its `index.ts`. Anything not exported there is private
    and can change freely.
 
@@ -63,27 +70,77 @@ when the reason is not obvious.
 ## How data flows
 
 ```
-component → entity hook (TanStack Query) → apiClient (shared/api) → src/server (localStorage)
+component → entity hook (TanStack Query) → apiClient → HTTP /api → Hono route → service → Postgres
 ```
 
-- `shared/api/types.ts` is the contract between the app and its data source.
-- `shared/api/client.ts` is the only part of the app that calls `src/server`. The other one is
-  `main.tsx`, which seeds demo data on the first visit. A lint rule (`no-restricted-imports` in
-  `.oxlintrc.json`) rejects any other import of `@/server`; tests may use it to seed data.
-- Errors the backend raises reach the UI as an `ApiError` with an HTTP-like `status`, a `code` for
-  code to branch on and a `message` ready to show.
-- Server state lives in TanStack Query. Zustand (`shared/preferences`) only holds the theme and
-  currency.
+- **Contract.** Request bodies are checked against `contract/` schemas on the server; the app takes
+  its types from the same schemas.
+- **apiClient** (`shared/api/client.ts`) is the app's only way to the API. `shared/api/http.ts`
+  sends JSON, turns error answers into `ApiError` and, when a session has ended (`401 no_session`),
+  starts a new one once and repeats the request.
+- **Errors.** Every non-2xx answer is `{ error: { code, message, details? } }`. Services throw
+  `ApiError` with a status and a code; anything unexpected becomes `500 internal_error` and is only
+  logged on the server.
+- **Server state** lives in TanStack Query. Lists keep the previous page on screen while the next
+  loads, and a delete disappears from every cached list at once and comes back if it fails.
+  Zustand (`shared/preferences`) only holds the theme and currency.
+
+## Guests and sessions
+
+There is no sign-in yet. Instead every visitor gets a guest workspace:
+
+1. Before rendering any page, the app's `SessionGate` calls `POST /api/session` once.
+2. Without a valid cookie the server creates a guest user, seeds the demo data (dated by the
+   visitor's own calendar when it is within a day of the server's), and sets the
+   `kopiyka_session` cookie: random, `HttpOnly`, `SameSite=Lax`, `Path=/api`, 30 days, `Secure` in
+   production. Only its SHA-256 is stored.
+3. Every other route needs the session and only touches rows with that user's id. Postgres backs
+   this up: a transaction can only point at a category of the same user.
+4. Sessions renew when under 15 days are left. Guests not seen for 14 days are deleted with their
+   data, a batch at a time, whenever a new guest arrives.
+
+## The server
+
+```
+server/
+  app.ts          createApp(getDatabase): middleware, routes, error handling
+  routes/         one file per resource: session, categories, transactions, stats, data
+  services/       business rules, all scoped by user id, no HTTP
+  http/           session cookie, request validation, error answers
+  db/             Drizzle schema, migrations, clients (Neon or PGlite), demo seed
+  lib/            pure helpers such as month statistics
+  dev.ts          local server for npm run dev
+  vercel.ts       the Vercel Function entry
+```
+
+- **Database.** With `DATABASE_URL` the server talks to Neon. Without it, outside production, it uses
+  PGlite (Postgres compiled to WebAssembly) stored in `.data/`, and tests use PGlite in memory. Names
+  and notes keep a lowercased copy so case-insensitive search and unique names work for Cyrillic
+  whatever the database's locale.
+- **Migrations.** Change `server/db/schema.ts`, run `npm run db:generate`, commit the new file in
+  `server/db/migrations`. Deploys apply it (`scripts/migrate.mjs`); PGlite applies it on start.
+- **Deploy.** `scripts/build-vercel.mjs` writes Vercel's Build Output API: the site, the API bundled by
+  esbuild into one function, and the routes (`/api/*` to the function, everything else to
+  `index.html`). `vercel.json` must not have rewrites of its own.
+
+## Tests
+
+- `server/**` and `contract/**` run in Node (Vitest project `server`): services and routes against a
+  fresh PGlite database per file.
+- `src/**` runs in jsdom (project `web`). MSW sends every `/api/*` request to the real Hono app in
+  the same process, on an in-memory database, with a cookie jar like a browser's. Each test starts
+  as an empty guest; `seedForTest` fills in fixtures.
 
 ## Where new code goes
 
-| You are adding                       | Put it in                                                                           |
-| ------------------------------------ | ----------------------------------------------------------------------------------- |
-| A generic control (a toggle, a tab)  | `shared/ui/<Name>/`                                                                 |
-| A field on transactions              | `shared/api/types.ts`, `src/server`, then the form in `features/transaction-editor` |
-| A new screen                         | `pages/<name>/` and a route in `app/router/routes.tsx`                              |
-| A block that a second page now needs | Move it from the page to `widgets/` or `features/`                                  |
-| A new business object (an account)   | `entities/<name>/` with `model`, `api` and, if needed, `ui`                         |
+| You are adding                       | Put it in                                                                                                      |
+| ------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| A generic control (a toggle, a tab)  | `shared/ui/<Name>/`                                                                                            |
+| A field on transactions              | `contract/domain.ts`, the schema and a migration, the service, then the form in `features/transaction-editor`  |
+| A new screen                         | `pages/<name>/` and a route in `app/router/routes.tsx`                                                         |
+| A new API endpoint                   | a schema in `contract/`, a service in `server/services/`, a route in `server/routes/`, a method on `apiClient` |
+| A block that a second page now needs | Move it from the page to `widgets/` or `features/`                                                             |
+| A new business object (an account)   | `entities/<name>/` with `model`, `api` and, if needed, `ui`                                                    |
 
 ## Atomic design, mapped
 
@@ -95,21 +152,10 @@ For readers who think in atomic design:
 - Templates are `app/layouts`.
 - Pages are `pages`.
 
-## Next steps this structure is ready for
+## Next step: sign-in
 
-**A real API.**
-
-1. Add `shared/api/http.ts`, a `fetch` wrapper that turns error responses into `ApiError`.
-2. Switch the inside of `shared/api/client.ts` to HTTP calls.
-3. Turn `src/server` into mock request handlers (for example with MSW) for tests and the demo, and
-   move the first-visit seeding in `main.tsx` there too.
-4. Move filtering and paging of transactions to query parameters, so the server does that work.
-
-Entity hooks and pages keep calling the same methods.
-
-**Authentication.**
-
-1. Add `entities/session` for the current user and token.
-2. Add `features/auth` for the sign-in and sign-out actions, and a `pages/sign-in` page.
-3. Guard routes in `app/router`.
-4. Let the HTTP client attach the token and react to `401` responses in one place.
+1. `users.kind` becomes `member` on sign-up; the guest's rows already carry their `user_id`, so the
+   data stays.
+2. Add sign-up / sign-in routes next to `POST /api/session`, and keep the same cookie.
+3. On the app side: `entities/session` for the current user, `features/auth` for the forms, a
+   `pages/sign-in` page and a guard in `app/router`.

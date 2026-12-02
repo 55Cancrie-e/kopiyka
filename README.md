@@ -3,8 +3,8 @@
 A small personal finance tracker. Log what comes in and what goes out, set monthly limits per
 category and see where the money went. Named after the kopiyka, the smallest Ukrainian coin.
 
-**Live demo:** https://kopiyka-phi.vercel.app (opens with demo data, everything stays in
-your browser)
+**Live demo:** https://kopiyka-phi.vercel.app (every visitor gets their own workspace with demo
+data; it is deleted after 14 days without a visit)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png" />
@@ -37,18 +37,25 @@ your browser)
 | Forms        | React Hook Form + Zod                                   |
 | Charts       | Recharts                                                |
 | Tests        | Vitest, Testing Library, user-event                     |
+| API          | Hono on Node, Zod contract shared with the app          |
+| Database     | Postgres (Neon) via Drizzle ORM; PGlite locally         |
 | Tooling      | Vite, oxlint, Steiger, Prettier, GitHub Actions, Vercel |
 
 ## A few decisions
 
 - **Money is stored as integers in minor units** (kopiyky, cents). `0.1 + 0.2` never shows up in a
   balance, and parsing user input like `1 234,50` happens in one tested function.
-- **A fake API instead of state in components.** `src/server` wraps `localStorage` in async
-  functions with a small delay, and the app reaches it only through `apiClient` in `shared/api`.
-  The UI talks to it through TanStack Query exactly as it would to a real backend, so loading
-  states, cache invalidation and optimistic updates are real. Errors arrive as one `ApiError`
-  type. Swapping in a server means changing `shared/api/client.ts` and the demo-data seeding in
-  `main.tsx`; a lint rule stops anything else from importing the fake backend.
+- **One contract for both sides.** `contract/` holds the Zod schemas, filter parsing and the
+  `ApiError` type. The API validates requests with them and the app takes its types from them, so
+  the two cannot drift apart.
+- **Guest workspaces instead of a shared demo.** The first request creates a guest user, seeds the
+  demo data and sets an httpOnly session cookie (only its hash is stored). Nobody can see or change
+  anyone else's data, and inactive guests are cleaned up after 14 days. Sign-in can later turn a
+  guest into an account without moving data.
+- **The server does the filtering.** Search, filters, sorting, paging and totals are SQL; the page
+  sends its URL filters as query parameters. Month statistics come from the API too.
+- **The app reaches the API only through `apiClient`** in `shared/api`, via TanStack Query.
+  Error answers become one `ApiError`; an ended session is renewed once and the request retried.
 - **Server state and UI state are kept apart.** Transactions and categories go through TanStack
   Query; Zustand only holds the theme and currency.
 - **Feature-Sliced Design, pages first.** Layers with a one-way import rule and a public API per
@@ -70,8 +77,8 @@ that page until a second one needs it. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.
 rules and where new code goes.
 
 ```
-src/
-  app/          router, query client, root layout, global styles
+src/            the app (Feature-Sliced Design)
+  app/          router, query client, session gate, root layout, global styles
   pages/
     dashboard/    month overview, charts, budgets summary
     transactions/ table, filters in the URL, CSV import and export
@@ -83,46 +90,60 @@ src/
   features/
     transaction-editor/ add / edit transaction dialog (dashboard and transactions)
   entities/
-    transaction/  types, data hooks, month statistics
+    transaction/  types, data hooks for lists and month statistics
     category/     types, data hooks, colour palette, category dot
   shared/
-    api/          API contract types, ApiError, apiClient
+    api/          apiClient and the HTTP client
     ui/           one folder per component: Button, Dialog, Field, Money…
     lib/          money, dates, accessibility helpers
     preferences/  persisted theme and currency
-  server/       fake backend on localStorage (stands in for a real API)
-  test/         test setup, fixtures and render helpers
+  test/         test setup, fixtures, the API test stand (MSW)
+contract/       Zod schemas, filters, dates and ApiError shared by app and API
+server/         the API (Hono): routes, services, Drizzle schema and migrations
+scripts/        Vercel build output and database migrations
 ```
 
 ## Getting started
 
-Requires Node.js 22 or newer.
+Requires Node.js 22 or newer. No database or account is needed locally: the API keeps its data in
+PGlite (Postgres in WebAssembly) under `.data/`.
 
 ```bash
 npm ci
 npm run dev
 ```
 
-| Script               | What it does                        |
-| -------------------- | ----------------------------------- |
-| `npm run dev`        | Start the dev server                |
-| `npm test`           | Run unit and integration tests      |
-| `npm run test:watch` | Run tests in watch mode             |
-| `npm run lint`       | Lint with oxlint                    |
-| `npm run typecheck`  | Type-check the project              |
-| `npm run format`     | Format with Prettier                |
-| `npm run build`      | Type-check and build for production |
+`npm run dev` starts the site on http://localhost:5173 and the API next to it; Vite forwards
+`/api` to the API.
+
+| Script                | What it does                                 |
+| --------------------- | -------------------------------------------- |
+| `npm run dev`         | Start the site and the API                   |
+| `npm test`            | Run unit and integration tests               |
+| `npm run test:watch`  | Run tests in watch mode                      |
+| `npm run lint`        | Lint with oxlint                             |
+| `npm run typecheck`   | Type-check the project                       |
+| `npm run format`      | Format with Prettier                         |
+| `npm run build`       | Type-check and build for production          |
+| `npm run db:generate` | Create a migration after changing the schema |
 
 ## Deployment
 
 GitHub Actions runs lint, formatting, type checks, tests and a production build on every push and
-pull request. Vercel builds and deploys `main`. `vercel.json` sends every path to `index.html`, so
-client-side routes like `/transactions` also work when opened directly.
+pull request. Vercel builds every branch and deploys `main`: `npm run build:vercel` applies database
+migrations, builds the site and bundles the API into one function using Vercel's Build Output API.
+Routing comes from that output: `/api/*` goes to the function, every other path to `index.html`,
+so client-side routes like `/transactions` also work when opened directly.
+
+The database is Postgres on Neon. Its Vercel integration provides `DATABASE_URL` and gives every
+preview deployment its own database branch. Without `DATABASE_URL` the deployed API answers
+`503 database_not_configured`.
 
 ## What I would add next
 
-- A real backend: `shared/api/client.ts` switches to HTTP and `src/server` becomes mock handlers
-- Sign-in, with a session entity and a route guard (see [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))
+- Sign-in that turns a guest into an account and keeps their data (see
+  [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md))
+- Rate limiting for creating guest workspaces
 - Recurring transactions such as rent and subscriptions
 - Ukrainian translation
 - Offline support as a PWA
