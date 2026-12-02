@@ -22,5 +22,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["server", "contract"]
+  "include": ["server", "contract", "drizzle.config.ts"]
 }

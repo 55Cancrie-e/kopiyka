@@ -1,0 +1,44 @@
+import { fileURLToPath } from 'node:url'
+import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
+import { ApiError } from '@contract/errors'
+import * as schema from './schema'
+
+/** A Drizzle database over either driver: Neon in production, PGlite locally and in tests. */
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>
+
+const migrationsFolder = fileURLToPath(new URL('./migrations', import.meta.url))
+
+let opened: Promise<Db> | undefined
+
+/**
+ * The app's database, opened once per process. With `DATABASE_URL` it connects to Neon (a pool
+ * over WebSockets, so transactions work). Without it, outside production, it uses PGlite stored
+ * in `.data/pglite` and applies migrations on start, so local development needs no account.
+ */
+export function getDb(): Promise<Db> {
+  opened ??= openDb()
+  return opened
+}
+
+async function openDb(): Promise<Db> {
+  const url = process.env.DATABASE_URL
+  if (url) {
+    const { Pool } = await import('@neondatabase/serverless')
+    const { drizzle } = await import('drizzle-orm/neon-serverless')
+    return drizzle({ client: new Pool({ connectionString: url }), schema }) as unknown as Db
+  }
+  if (process.env.NODE_ENV === 'production') {
+    throw new ApiError(503, 'database_not_configured', 'The database is not set up yet.')
+  }
+  return openPglite(process.env.PGLITE_DIR ?? '.data/pglite')
+}
+
+/** PGlite with migrations applied. Without `dataDir` the database lives in memory (tests). */
+export async function openPglite(dataDir?: string): Promise<Db> {
+  const { PGlite } = await import('@electric-sql/pglite')
+  const { drizzle } = await import('drizzle-orm/pglite')
+  const { migrate } = await import('drizzle-orm/pglite/migrator')
+  const db = drizzle({ client: new PGlite(dataDir), schema })
+  await migrate(db, { migrationsFolder })
+  return db as unknown as Db
+}

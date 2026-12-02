@@ -20,6 +20,8 @@ await build({
   format: 'esm',
   target: 'node22',
   alias: { '@contract': `${root}contract` },
+  // PGlite is the local and test database; production always uses Neon, so keep it out.
+  external: ['@electric-sql/pglite', 'drizzle-orm/pglite', 'drizzle-orm/pglite/migrator'],
   logLevel: 'info',
 })
 
