@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { and, eq, inArray, lt } from 'drizzle-orm'
+import { and, eq, inArray, lt, ne } from 'drizzle-orm'
 import { fromIsoDate, isValidIsoDate } from '@contract/dates'
 import type { Db } from '../db/client'
 import { categories, sessions, transactions, users } from '../db/schema'
@@ -87,24 +87,47 @@ export async function ensureSession(
 
   await deleteInactiveGuests(db, now)
 
-  const newToken = randomBytes(32).toString('base64url')
-  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS)
   const today = seedDate(clientToday, now)
-
-  const user = await db.transaction(async (tx) => {
+  const { user, session } = await db.transaction(async (tx) => {
     const [created] = await tx.insert(users).values({ createdAt: now, lastSeenAt: now }).returning()
     await seedWorkspace(tx, created!.id, { today, withDemo: true })
-    await tx.insert(sessions).values({ id: hashToken(newToken), userId: created!.id, expiresAt })
-    return created!
+    return { user: created!, session: await createSession(tx, created!.id, now) }
   })
 
   return {
     user: { id: user.id, kind: user.kind, email: user.email },
-    token: newToken,
-    expiresAt,
+    ...session,
     isNew: true,
     cookieChanged: true,
   }
+}
+
+/** A new session for `userId`: a random token for the cookie, only its hash in the database. */
+export async function createSession(
+  db: Pick<Db, 'insert'>,
+  userId: string,
+  now: Date,
+): Promise<{ token: string; expiresAt: Date }> {
+  const token = randomBytes(32).toString('base64url')
+  const expiresAt = new Date(now.getTime() + SESSION_TTL_MS)
+  await db.insert(sessions).values({ id: hashToken(token), userId, expiresAt })
+  return { token, expiresAt }
+}
+
+/** Ends the session behind `token`, if there is one. */
+export async function deleteSession(db: Pick<Db, 'delete'>, token: string): Promise<void> {
+  await db.delete(sessions).where(eq(sessions.id, hashToken(token)))
+}
+
+/** Ends every session of `userId` except the one behind `keepToken`. */
+export async function deleteOtherSessions(
+  db: Pick<Db, 'delete'>,
+  userId: string,
+  keepToken: string,
+): Promise<void> {
+  await db
+    .delete(sessions)
+    .where(and(eq(sessions.userId, userId), ne(sessions.id, hashToken(keepToken))))
 }
 
 /** The client's date when it is believable (within a day of now), else the server's. */

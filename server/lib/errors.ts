@@ -9,6 +9,10 @@ export const isUuid = (value: string) => UUID.test(value)
 export const notFound = (what: string) =>
   new ApiError(404, 'not_found', `This ${what} doesn't exist or was deleted.`)
 
+/** The 401 for a missing, unknown or expired session; the client starts a new one and retries. */
+export const noSession = () =>
+  new ApiError(401, 'no_session', 'Your session has ended. Reload the page to start again.')
+
 /** Postgres error codes the services turn into answers. */
 export const UNIQUE_VIOLATION = '23505'
 export const FOREIGN_KEY_VIOLATION = '23503'

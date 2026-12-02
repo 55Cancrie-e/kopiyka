@@ -1,7 +1,7 @@
 import type { Context } from 'hono'
 import { getCookie, setCookie } from 'hono/cookie'
 import { createMiddleware } from 'hono/factory'
-import { ApiError } from '@contract/errors'
+import { noSession } from '../lib/errors'
 import { findSession } from '../services/sessions'
 import type { AppEnv } from './env'
 
@@ -28,9 +28,7 @@ export function setSessionCookie(c: Context, token: string, expiresAt: Date) {
 export const requireSession = createMiddleware<AppEnv>(async (c, next) => {
   const token = readSessionToken(c)
   const found = token ? await findSession(c.get('db'), token) : null
-  if (!token || !found) {
-    throw new ApiError(401, 'no_session', 'Your session has ended. Reload the page to start again.')
-  }
+  if (!token || !found) throw noSession()
   if (found.renewed) setSessionCookie(c, token, found.expiresAt)
   c.set('userId', found.user.id)
   await next()
