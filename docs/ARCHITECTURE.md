@@ -16,8 +16,6 @@ and the contract imports neither. Both sides import the contract as `@contract/â
 
 ## The app's layers
 
-## Layers
-
 | Layer       | Holds                                                  | In Kopiyka                                                      |
 | ----------- | ------------------------------------------------------ | --------------------------------------------------------------- |
 | `app/`      | What runs once: router, query client, session, layout  | `router/`, `query/`, `session/`, `layouts/`, `styles/`          |
@@ -98,6 +96,11 @@ There is no sign-in yet. Instead every visitor gets a guest workspace:
    this up: a transaction can only point at a category of the same user.
 4. Sessions renew when under 15 days are left. Guests not seen for 14 days are deleted with their
    data, a batch at a time, whenever a new guest arrives.
+5. Other websites cannot act with the cookie: the API refuses requests the browser marks
+   `Sec-Fetch-Site: cross-site` and accepts writes only as `application/json`, which a page on
+   another site cannot send without a preflight the API never allows.
+6. If a session ends while a tab is open, the first requests to notice share one renewal and the
+   app refetches everything, because the data now belongs to the new workspace.
 
 ## The server
 

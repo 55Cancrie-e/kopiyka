@@ -66,8 +66,10 @@ data; it is deleted after 14 days without a visit)
 - **Native `<dialog>`** for modals: focus trapping, Escape and the backdrop come from the browser.
 - **CSV is parsed by hand** (about 50 lines, RFC 4180 quoting). Exported cells that start with `=`,
   `+`, `-` or `@` are escaped so a spreadsheet does not run them as formulas.
-- **Pure logic is separate from components.** Filtering, CSV, monthly stats and validation are plain
-  functions with unit tests; pages are covered by integration tests that click through the UI.
+- **Logic is kept out of components.** CSV parsing, validation and month statistics are plain
+  functions with unit tests, and filtering is SQL behind the API. API services and routes are
+  tested against a real (in-memory) Postgres; pages are covered by integration tests that click
+  through the UI against the real API.
 
 ## Project structure
 
@@ -116,16 +118,18 @@ npm run dev
 `npm run dev` starts the site on http://localhost:5173 and the API next to it; Vite forwards
 `/api` to the API.
 
-| Script                | What it does                                 |
-| --------------------- | -------------------------------------------- |
-| `npm run dev`         | Start the site and the API                   |
-| `npm test`            | Run unit and integration tests               |
-| `npm run test:watch`  | Run tests in watch mode                      |
-| `npm run lint`        | Lint with oxlint                             |
-| `npm run typecheck`   | Type-check the project                       |
-| `npm run format`      | Format with Prettier                         |
-| `npm run build`       | Type-check and build for production          |
-| `npm run db:generate` | Create a migration after changing the schema |
+| Script                 | What it does                                 |
+| ---------------------- | -------------------------------------------- |
+| `npm run dev`          | Start the site and the API                   |
+| `npm test`             | Run unit and integration tests               |
+| `npm run test:watch`   | Run tests in watch mode                      |
+| `npm run lint`         | Lint with oxlint                             |
+| `npm run typecheck`    | Type-check the project                       |
+| `npm run format`       | Format with Prettier                         |
+| `npm run build`        | Type-check and build for production          |
+| `npm run db:generate`  | Create a migration after changing the schema |
+| `npm run db:migrate`   | Apply migrations to `DATABASE_URL`           |
+| `npm run build:vercel` | Build the site and the API for Vercel        |
 
 ## Deployment
 
