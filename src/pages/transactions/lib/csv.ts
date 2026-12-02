@@ -42,6 +42,8 @@ export interface CsvRow {
   /** 1-based line number where the row starts, for error messages. */
   line: number
   cells: string[]
+  /** The file ended inside quotes, so this row swallowed everything after the opening quote. */
+  unclosedQuote?: true
 }
 
 /** A small RFC 4180 parser: quoted fields, escaped quotes, commas and newlines inside quotes. */
@@ -91,7 +93,12 @@ export function parseCsvRows(text: string): CsvRow[] {
     }
   }
 
-  if (cell !== '' || cells.length > 0) endRow()
+  if (inQuotes) {
+    cells.push(cell)
+    rows.push({ line: rowStart, cells, unclosedQuote: true })
+  } else if (cell !== '' || cells.length > 0) {
+    endRow()
+  }
   return rows
 }
 
@@ -102,6 +109,11 @@ export interface CsvImportResult {
 
 export function parseTransactionsCsv(text: string, categories: Category[]): CsvImportResult {
   const rows = parseCsvRows(text.replace(/^﻿/, ''))
+  const last = rows.at(-1)
+  if (last?.unclosedQuote) {
+    const message = `Line ${last.line} has a quote that is never closed. Nothing was imported.`
+    return { items: [], errors: [{ line: last.line, message }] }
+  }
   const [header, ...body] = rows
   if (!header) return { items: [], errors: [{ line: 1, message: 'The file is empty.' }] }
 
