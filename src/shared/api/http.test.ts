@@ -110,4 +110,27 @@ describe('request', () => {
     expect(sessions).toBe(1)
     expect(renewed).toBe(1)
   })
+
+  it('hands listeners the new session', async () => {
+    const fresh = { user: { id: 'new', kind: 'guest', email: null } }
+    let ended = true
+    apiServer.use(
+      http.post('*/api/session', () => {
+        ended = false
+        return HttpResponse.json(fresh)
+      }),
+      http.get('*/api/things', () =>
+        ended
+          ? HttpResponse.json({ error: { code: 'no_session', message: 'Gone.' } }, { status: 401 })
+          : HttpResponse.json({ ok: true }),
+      ),
+    )
+    const seen: unknown[] = []
+    const stop = onSessionRenewed((session) => seen.push(session))
+
+    await request('GET', '/things', thing)
+
+    stop()
+    expect(seen).toEqual([fresh])
+  })
 })

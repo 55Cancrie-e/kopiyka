@@ -4,8 +4,15 @@ import {
   MAX_EXPORT,
   monthSummarySchema,
   monthTotalsSchema,
+  sessionSchema,
   transactionPageSchema,
 } from '@contract/api'
+import type {
+  ChangePasswordInput,
+  DeleteAccountInput,
+  SignInInput,
+  SignUpInput,
+} from '@contract/auth'
 import { todayIso } from '@contract/dates'
 import {
   type CategoryInput,
@@ -28,6 +35,24 @@ export const apiClient = {
   session: {
     /** Starts a guest workspace, or resumes the one this browser already has. */
     ensure: startSession,
+  },
+  auth: {
+    /** Turns this browser's guest into an account; its data stays. */
+    signUp: (input: SignUpInput) =>
+      request('POST', '/auth/sign-up', sessionSchema, { body: input }),
+    /** Opens an account in this browser. A guest the browser held is deleted. */
+    signIn: (input: SignInInput) =>
+      request('POST', '/auth/sign-in', sessionSchema, { body: input }),
+    /** Ends this browser's session. Writes must be JSON, hence the empty body. */
+    signOut: () => request('POST', '/auth/sign-out', noContent, { body: {} }),
+  },
+  account: {
+    /** Replaces the password and signs out the account's other browsers. */
+    changePassword: (input: ChangePasswordInput) =>
+      request('PUT', '/account/password', noContent, { body: input }),
+    /** Deletes the account and all its data. */
+    delete: (input: DeleteAccountInput) =>
+      request('DELETE', '/account', noContent, { body: input }),
   },
   transactions: {
     /** One page of transactions matching the filters, with totals over all matches. */

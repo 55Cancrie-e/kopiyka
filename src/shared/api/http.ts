@@ -1,5 +1,5 @@
 import type { z } from 'zod'
-import { apiErrorBodySchema, sessionSchema } from '@contract/api'
+import { apiErrorBodySchema, type Session, sessionSchema } from '@contract/api'
 import { todayIso } from '@contract/dates'
 import { ApiError } from '@contract/errors'
 
@@ -42,14 +42,14 @@ async function toApiError(response: Response): Promise<ApiError> {
   return new ApiError(response.status, 'internal_error', UNEXPECTED_ANSWER)
 }
 
-const renewedListeners = new Set<() => void>()
+const renewedListeners = new Set<(session: Session) => void>()
 let renewing: Promise<void> | undefined
 
 /**
- * Runs `listener` after an ended session was replaced, so the app can refetch everything: data
- * loaded before belongs to the old workspace. Returns a function that removes the listener.
+ * Runs `listener` with the new session after an ended one was replaced, so the app can drop
+ * everything loaded before: it belongs to the old user. Returns a function that removes it.
  */
-export function onSessionRenewed(listener: () => void): () => void {
+export function onSessionRenewed(listener: (session: Session) => void): () => void {
   renewedListeners.add(listener)
   return () => renewedListeners.delete(listener)
 }
@@ -57,8 +57,8 @@ export function onSessionRenewed(listener: () => void): () => void {
 /** One renewal at a time: parallel requests that all hit an ended session share it. */
 function renewSession(): Promise<void> {
   renewing ??= startSession()
-    .then(() => {
-      for (const listener of renewedListeners) listener()
+    .then((session) => {
+      for (const listener of renewedListeners) listener(session)
     })
     .finally(() => {
       renewing = undefined

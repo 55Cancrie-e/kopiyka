@@ -3,9 +3,10 @@ import { http } from 'msw'
 import { setupServer } from 'msw/node'
 import { createApp } from '../../server/app'
 import type { Db } from '../../server/db/client'
-import { categories, transactions } from '../../server/db/schema'
+import { categories, sessions, signInAttempts, transactions, users } from '../../server/db/schema'
 import { ensureSession } from '../../server/services/sessions'
 import { createTestDb } from '../../server/test/db'
+import { createMember } from '../../server/test/users'
 import type { Category, Transaction } from '@/shared/api'
 
 let database: Promise<Db> | undefined
@@ -43,6 +44,32 @@ export async function startEmptyGuest() {
   jar.cookie = `kopiyka_session=${session.token}`
   jar.userId = session.user.id
   await seedForTest({ categories: [], transactions: [] })
+}
+
+const MEMBER = { email: 'ann@example.com', password: 'correct horse' }
+
+/**
+ * An account that exists while this browser stays as it is. The database lives for the whole
+ * test file, so an earlier account with the same email (and its failed attempts) goes first.
+ */
+export async function createAccount({ email = MEMBER.email, password = MEMBER.password } = {}) {
+  const database = await db()
+  await database.delete(users).where(eq(users.email, email))
+  await database.delete(signInAttempts).where(eq(signInAttempts.emailKey, email))
+  return createMember(database, { email, password })
+}
+
+/** A member signed in for the next test, with an empty workspace. */
+export async function startMember(account: { email?: string; password?: string } = {}) {
+  const member = await createAccount(account)
+  jar.cookie = `kopiyka_session=${member.token}`
+  jar.userId = member.userId
+  await seedForTest({ categories: [], transactions: [] })
+}
+
+/** Ends every session, as if they had all expired. */
+export async function endAllSessions() {
+  await (await db()).delete(sessions)
 }
 
 /**

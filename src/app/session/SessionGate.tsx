@@ -1,6 +1,5 @@
-import { useQuery } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
-import { apiClient } from '@/shared/api'
+import { useSession } from '@/entities/session'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
 import { QueryError } from '@/shared/ui/QueryError'
 
@@ -9,12 +8,7 @@ import { QueryError } from '@/shared/ui/QueryError'
  * parallel first requests from creating two guest workspaces.
  */
 export function SessionGate({ children }: { children: ReactNode }) {
-  const session = useQuery({
-    queryKey: ['session'],
-    queryFn: apiClient.session.ensure,
-    staleTime: Infinity,
-    retry: false,
-  })
+  const session = useSession()
 
   if (session.isPending) {
     return (
