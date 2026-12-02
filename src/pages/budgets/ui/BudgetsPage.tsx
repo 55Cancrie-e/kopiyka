@@ -1,7 +1,7 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { type Category, useCategories } from '@/entities/category'
-import { summarizeMonth, useTransactions } from '@/entities/transaction'
+import { type CategoryWithUsage, useCategories } from '@/entities/category'
+import { useMonthSummary } from '@/entities/transaction'
 import { currentMonth, formatMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
@@ -12,7 +12,7 @@ import { CategorySection } from './CategorySection'
 import { EditCategoryButton } from './EditCategoryButton'
 import { ExpenseRow } from './ExpenseRow'
 
-type DialogState = { open: false } | { open: true; category: Category | null }
+type DialogState = { open: false } | { open: true; category: CategoryWithUsage | null }
 
 /**
  * Expense categories with this month's spending against their limits, and income categories.
@@ -20,24 +20,17 @@ type DialogState = { open: false } | { open: true; category: Category | null }
  */
 export function BudgetsPage() {
   const categoriesQuery = useCategories()
-  const transactionsQuery = useTransactions()
   const [dialog, setDialog] = useState<DialogState>({ open: false })
   const month = currentMonth()
+  const summaryQuery = useMonthSummary(month)
 
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data])
-  const transactions = useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data])
-
-  const spentThisMonth = useMemo(() => {
-    const { byCategory } = summarizeMonth(transactions, categories, month)
-    return new Map(byCategory.map((entry) => [entry.categoryId, entry.amount]))
-  }, [transactions, categories, month])
-
-  const usedCategoryIds = useMemo(
-    () => new Set(transactions.map((transaction) => transaction.categoryId)),
-    [transactions],
+  const spentThisMonth = useMemo(
+    () => new Map(summaryQuery.data?.byCategory.map((entry) => [entry.categoryId, entry.amount])),
+    [summaryQuery.data],
   )
 
-  const failed = categoriesQuery.error ?? transactionsQuery.error
+  const failed = categoriesQuery.error ?? summaryQuery.error
   const editing = dialog.open ? dialog.category : null
 
   return (
@@ -58,10 +51,10 @@ export function BudgetsPage() {
           error={failed}
           onRetry={() => {
             void categoriesQuery.refetch()
-            void transactionsQuery.refetch()
+            void summaryQuery.refetch()
           }}
         />
-      ) : categoriesQuery.isPending || transactionsQuery.isPending ? (
+      ) : categoriesQuery.isPending || summaryQuery.isPending ? (
         <PageSkeleton />
       ) : (
         <>
@@ -98,7 +91,7 @@ export function BudgetsPage() {
         open={dialog.open}
         category={editing}
         categories={categories}
-        inUse={editing ? usedCategoryIds.has(editing.id) : false}
+        inUse={(editing?.transactionCount ?? 0) > 0}
         onClose={() => setDialog({ open: false })}
       />
     </div>

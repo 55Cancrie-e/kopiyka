@@ -1,16 +1,18 @@
 export {
+  statsKeys,
   transactionKeys,
   useDeleteTransaction,
   useImportTransactions,
+  useMonthlyTrend,
+  useMonthSummary,
   useSaveTransaction,
   useTransactions,
 } from './api/queries'
-export {
-  monthlyTotals,
-  summarizeMonth,
-  type BudgetProgress,
-  type CategorySpending,
-  type MonthSummary,
-  type MonthTotals,
-} from './model/stats'
+export type {
+  BudgetProgress,
+  CategorySpending,
+  MonthSummary,
+  MonthTotals,
+  TransactionPage,
+} from '@contract/api'
 export type { Transaction, TransactionInput, TransactionType } from './model/types'

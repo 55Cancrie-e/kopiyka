@@ -1,8 +1,8 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useCategories } from '@/entities/category'
-import { monthlyTotals, summarizeMonth, useTransactions } from '@/entities/transaction'
+import { useMonthlyTrend, useMonthSummary } from '@/entities/transaction'
 import { TransactionDialog } from '@/features/transaction-editor'
 import { formatMonth, shiftMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
@@ -23,19 +23,15 @@ import { SpendingBreakdown } from './SpendingBreakdown'
  */
 export function DashboardPage() {
   const { month, isCurrentMonth, goTo } = useDashboardMonth()
-  const transactionsQuery = useTransactions()
+  const summaryQuery = useMonthSummary(month)
+  const trendQuery = useMonthlyTrend(month)
   const categoriesQuery = useCategories()
   const [adding, setAdding] = useState(false)
 
-  const transactions = useMemo(() => transactionsQuery.data ?? [], [transactionsQuery.data])
-  const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data])
-  const summary = useMemo(
-    () => summarizeMonth(transactions, categories, month),
-    [transactions, categories, month],
-  )
-  const trend = useMemo(() => monthlyTotals(transactions, month), [transactions, month])
-
-  const failed = transactionsQuery.error ?? categoriesQuery.error
+  const categories = categoriesQuery.data ?? []
+  const summary = summaryQuery.data
+  const trend = trendQuery.data ?? []
+  const failed = summaryQuery.error ?? trendQuery.error ?? categoriesQuery.error
 
   return (
     <div className="flex flex-col gap-10">
@@ -72,11 +68,12 @@ export function DashboardPage() {
         <QueryError
           error={failed}
           onRetry={() => {
-            void transactionsQuery.refetch()
+            void summaryQuery.refetch()
+            void trendQuery.refetch()
             void categoriesQuery.refetch()
           }}
         />
-      ) : transactionsQuery.isPending || categoriesQuery.isPending ? (
+      ) : !summary || trendQuery.isPending || categoriesQuery.isPending ? (
         <PageSkeleton />
       ) : (
         <>

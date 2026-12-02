@@ -22,4 +22,16 @@ describe('BudgetsPage', () => {
       'This category is used by 1 transaction. Move or delete them first.',
     )
   })
+
+  it('locks the type of a category in use', async () => {
+    const user = userEvent.setup()
+    renderRoute('/budgets', BudgetsPage)
+
+    await user.click(await screen.findByRole('button', { name: 'Edit Groceries' }))
+
+    expect(screen.getByRole('radio', { name: 'Income' })).toBeDisabled()
+    expect(
+      screen.getByText('This category has transactions, so it stays expense.'),
+    ).toBeInTheDocument()
+  })
 })

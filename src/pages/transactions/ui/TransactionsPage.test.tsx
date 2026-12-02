@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { seedForTest } from '@/test/api'
 import { categories, makeTransaction } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
@@ -85,5 +85,50 @@ describe('TransactionsPage', () => {
       expect(screen.queryByRole('row', { name: /Cinema/ })).not.toBeInTheDocument(),
     )
     expect(await screen.findByText('No transactions yet')).toBeInTheDocument()
+  })
+
+  it("shows the server's page and totals", async () => {
+    await seedForTest({
+      categories,
+      transactions: [
+        // Newest, so it sits on page 1 and its amount shows on page 2 only in the totals.
+        makeTransaction({
+          type: 'income',
+          categoryId: 'salary',
+          amount: 1_000_00,
+          note: 'Pay',
+          date: '2026-11-30',
+        }),
+        ...Array.from({ length: 29 }, () => makeTransaction({ amount: 10_00 })),
+      ],
+    })
+    renderPage('/transactions?page=2')
+
+    expect(await screen.findByText('26–30 of 30')).toBeInTheDocument()
+    expect(screen.getByText('Page 2 of 2')).toBeInTheDocument()
+    expect(screen.getByText('+₴1,000.00')).toBeInTheDocument()
+    expect(screen.getByText('-₴290.00')).toBeInTheDocument()
+  })
+
+  it('exports every match, not just the page', async () => {
+    await seedForTest({
+      categories,
+      transactions: Array.from({ length: 30 }, () => makeTransaction({ note: 'Bulk' })),
+    })
+    let exported: Blob | undefined
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      exported = blob
+      return 'blob:csv'
+    })
+    URL.revokeObjectURL = vi.fn()
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('30 transactions')
+    await user.click(screen.getByRole('button', { name: 'Export CSV' }))
+
+    await waitFor(() => expect(exported).toBeDefined())
+    const lines = (await exported!.text()).trim().split('\n')
+    expect(lines).toHaveLength(31)
   })
 })

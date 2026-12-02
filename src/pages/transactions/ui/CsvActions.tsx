@@ -1,7 +1,9 @@
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
+import type { TransactionFilters } from '@contract/filters'
 import type { Category } from '@/entities/category'
-import { type Transaction, useImportTransactions } from '@/entities/transaction'
+import { useImportTransactions } from '@/entities/transaction'
+import { apiClient } from '@/shared/api'
 import { todayIso } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
@@ -11,8 +13,10 @@ import { type ImportReport, ImportSummary } from './ImportSummary'
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 
 interface Props {
-  /** What is currently visible, so "Export" matches the filters. */
-  transactions: Transaction[]
+  /** The page's filters, so "Export" downloads every match, not just the visible page. */
+  filters: TransactionFilters
+  /** False when nothing matches the filters. */
+  canExport: boolean
   categories: Category[]
   categoriesById: Map<string, Category>
   /** Import needs the categories to match names, so it waits until they have loaded. */
@@ -23,12 +27,24 @@ interface Props {
  * Import and Export CSV buttons. Export downloads what the filters show; import adds rows whose
  * category already exists and reports the rows it skipped.
  */
-export function CsvActions({ transactions, categories, categoriesById, canImport }: Props) {
+export function CsvActions({ filters, canExport, categories, categoriesById, canImport }: Props) {
   const fileInput = useRef<HTMLInputElement>(null)
   const importTransactions = useImportTransactions()
   const [report, setReport] = useState<ImportReport | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
 
-  const exportCsv = () => {
+  const exportCsv = async () => {
+    setExporting(true)
+    let transactions
+    try {
+      transactions = await apiClient.transactions.export(filters)
+    } catch (error) {
+      setExportError(error instanceof Error ? error.message : 'Try again in a moment.')
+      return
+    } finally {
+      setExporting(false)
+    }
     // The BOM helps Excel recognise UTF-8, so Cyrillic notes survive.
     const csv = '﻿' + transactionsToCsv(transactions, categoriesById)
     const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
@@ -75,10 +91,25 @@ export function CsvActions({ transactions, categories, categoriesById, canImport
         <Upload className="size-4" aria-hidden />
         {importTransactions.isPending ? 'Importing…' : 'Import CSV'}
       </Button>
-      <Button onClick={exportCsv} disabled={transactions.length === 0}>
+      <Button onClick={() => void exportCsv()} disabled={!canExport || exporting}>
         <Download className="size-4" aria-hidden />
-        Export CSV
+        {exporting ? 'Exporting…' : 'Export CSV'}
       </Button>
+
+      <Dialog
+        open={exportError !== null}
+        onClose={() => setExportError(null)}
+        title="Export failed"
+      >
+        <p role="alert" className="text-expense">
+          Nothing was exported. {exportError}
+        </p>
+        <div className="mt-5 flex justify-end">
+          <Button variant="primary" onClick={() => setExportError(null)}>
+            Done
+          </Button>
+        </div>
+      </Dialog>
 
       <Dialog open={report !== null} onClose={() => setReport(null)} title="Import finished">
         {report && <ImportSummary report={report} />}

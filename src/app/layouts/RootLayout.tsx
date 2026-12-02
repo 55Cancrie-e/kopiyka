@@ -15,7 +15,7 @@ export function RootLayout() {
       </main>
 
       <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-sm text-muted sm:px-6">
-        Your data never leaves this browser.
+        Demo data on a shared server. It's deleted after 14 days without a visit.
       </footer>
       <ScrollRestoration />
     </div>

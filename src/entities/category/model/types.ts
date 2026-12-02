@@ -1,1 +1,1 @@
-export type { Category, CategoryInput } from '@/shared/api'
+export type { Category, CategoryInput, CategoryWithUsage } from '@/shared/api'

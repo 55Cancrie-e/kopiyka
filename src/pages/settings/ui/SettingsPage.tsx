@@ -22,7 +22,7 @@ export function SettingsPage() {
 
       <SettingsSection
         title="Data"
-        description="Everything is stored in this browser's local storage. Export a CSV from Transactions if you want a backup."
+        description="Your data is stored on the server and tied to this browser. Export a CSV from Transactions if you want a copy."
       >
         <ResetData />
       </SettingsSection>

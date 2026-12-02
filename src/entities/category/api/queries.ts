@@ -24,7 +24,12 @@ export function useSaveCategory() {
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: CategoryInput }) =>
       id ? apiClient.categories.update(id, input) : apiClient.categories.create(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
+    // Month statistics carry category names, colours and limits, so they refresh too.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['stats'] }),
+      ]),
   })
 }
 
@@ -36,6 +41,11 @@ export function useDeleteCategory() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => apiClient.categories.remove(id),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
+    // Month statistics carry category names, colours and limits, so they refresh too.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: categoryKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ['stats'] }),
+      ]),
   })
 }

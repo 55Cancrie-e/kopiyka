@@ -11,7 +11,7 @@ const RESET_COPY: Record<ResetKind, { title: string; body: string; confirm: stri
   },
   empty: {
     title: 'Clear all data?',
-    body: 'All transactions and custom categories will be removed from this browser. The default categories stay. This cannot be undone.',
+    body: 'All transactions and custom categories will be deleted. The default categories stay. This cannot be undone.',
     confirm: 'Clear data',
   },
 }

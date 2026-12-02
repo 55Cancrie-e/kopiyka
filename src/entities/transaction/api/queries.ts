@@ -1,14 +1,68 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiClient, type Transaction, type TransactionInput } from '@/shared/api'
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query'
+import type { TransactionPage } from '@contract/api'
+import type { TransactionFilters } from '@contract/filters'
+import { apiClient, type TransactionInput } from '@/shared/api'
 
 /** Query keys for transactions. Invalidate `transactionKeys.all` after any change. */
 export const transactionKeys = {
   all: ['transactions'] as const,
+  lists: ['transactions', 'list'] as const,
+  list: (filters: TransactionFilters) => ['transactions', 'list', filters] as const,
 }
 
-/** Every transaction, newest first (up to 10,000). Pages still filter these themselves. */
-export function useTransactions() {
-  return useQuery({ queryKey: transactionKeys.all, queryFn: () => apiClient.transactions.export() })
+/** Query keys for month statistics, which change with every transaction. */
+export const statsKeys = {
+  all: ['stats'] as const,
+  month: (month: string) => ['stats', 'month', month] as const,
+  trend: (month: string, count: number) => ['stats', 'trend', month, count] as const,
+}
+
+/** Transactions, budgets and category counts all depend on the transactions. */
+function refreshAfterChange(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+    queryClient.invalidateQueries({ queryKey: statsKeys.all }),
+    queryClient.invalidateQueries({ queryKey: ['categories'] }),
+  ])
+}
+
+/**
+ * One page of transactions for the filters, with totals over every match. The previous page
+ * stays on screen while the next one loads, so paging and typing in search do not flash.
+ */
+export function useTransactions(filters: TransactionFilters) {
+  return useQuery({
+    queryKey: transactionKeys.list(filters),
+    queryFn: () => apiClient.transactions.list(filters),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/**
+ * Totals, spending by category and day, and budget progress for one month (`YYYY-MM`). The
+ * previous month stays on screen while the next one loads.
+ */
+export function useMonthSummary(month: string) {
+  return useQuery({
+    queryKey: statsKeys.month(month),
+    queryFn: () => apiClient.stats.month(month),
+    placeholderData: keepPreviousData,
+  })
+}
+
+/** Income and expenses for the `count` months ending with `month`, oldest first. */
+export function useMonthlyTrend(month: string, count = 6) {
+  return useQuery({
+    queryKey: statsKeys.trend(month, count),
+    queryFn: () => apiClient.stats.trend(month, count),
+    placeholderData: keepPreviousData,
+  })
 }
 
 /** Creates a transaction, or updates it when `id` is given. */
@@ -17,27 +71,37 @@ export function useSaveTransaction() {
   return useMutation({
     mutationFn: ({ id, input }: { id?: string; input: TransactionInput }) =>
       id ? apiClient.transactions.update(id, input) : apiClient.transactions.create(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+    onSuccess: () => refreshAfterChange(queryClient),
   })
 }
 
-/** Removes the row from the cache straight away and puts it back if the request fails. */
+/**
+ * Removes the row from every cached list straight away and puts the lists back if the request
+ * fails. Totals catch up when the lists refetch afterwards.
+ */
 export function useDeleteTransaction() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => apiClient.transactions.remove(id),
     onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: transactionKeys.all })
-      const previous = queryClient.getQueryData<Transaction[]>(transactionKeys.all)
-      queryClient.setQueryData<Transaction[]>(transactionKeys.all, (current) =>
-        current?.filter((transaction) => transaction.id !== id),
-      )
+      await queryClient.cancelQueries({ queryKey: transactionKeys.lists })
+      const previous = queryClient.getQueriesData<TransactionPage>({
+        queryKey: transactionKeys.lists,
+      })
+      queryClient.setQueriesData<TransactionPage>({ queryKey: transactionKeys.lists }, (page) => {
+        if (!page?.items.some((transaction) => transaction.id === id)) return page
+        return {
+          ...page,
+          items: page.items.filter((transaction) => transaction.id !== id),
+          total: page.total - 1,
+        }
+      })
       return { previous }
     },
     onError: (_error, _id, context) => {
-      if (context?.previous) queryClient.setQueryData(transactionKeys.all, context.previous)
+      for (const [key, page] of context?.previous ?? []) queryClient.setQueryData(key, page)
     },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+    onSettled: () => refreshAfterChange(queryClient),
   })
 }
 
@@ -46,6 +110,6 @@ export function useImportTransactions() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (inputs: TransactionInput[]) => apiClient.transactions.importMany(inputs),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: transactionKeys.all }),
+    onSuccess: () => refreshAfterChange(queryClient),
   })
 }

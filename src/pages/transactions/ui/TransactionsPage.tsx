@@ -8,7 +8,7 @@ import { EmptyState } from '@/shared/ui/EmptyState'
 import { Money } from '@/shared/ui/Money'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
 import { QueryError } from '@/shared/ui/QueryError'
-import { applyFilters, hasActiveFilters, paginate } from '../model/filters'
+import { hasActiveFilters } from '../model/filters'
 import { useTransactionFilters } from '../model/useTransactionFilters'
 import { CsvActions } from './CsvActions'
 import { TransactionFiltersBar } from './TransactionFiltersBar'
@@ -22,29 +22,14 @@ type DialogState = { open: false } | { open: true; transaction: Transaction | nu
  * export, and paging. Clicking a row opens it for editing.
  */
 export function TransactionsPage() {
-  const transactionsQuery = useTransactions()
-  const categoriesQuery = useCategories()
   const { filters, update, reset } = useTransactionFilters()
+  const transactionsQuery = useTransactions(filters)
+  const categoriesQuery = useCategories()
   const [dialog, setDialog] = useState<DialogState>({ open: false })
 
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data])
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
-
-  const filtered = useMemo(
-    () => applyFilters(transactionsQuery.data ?? [], filters, categoriesById),
-    [transactionsQuery.data, filters, categoriesById],
-  )
-  const page = paginate(filtered, filters.page)
-
-  const totals = useMemo(() => {
-    let income = 0
-    let expense = 0
-    for (const t of filtered) {
-      if (t.type === 'income') income += t.amount
-      else expense += t.amount
-    }
-    return { income, expense }
-  }, [filtered])
+  const page = transactionsQuery.data
 
   const failed = transactionsQuery.error ?? categoriesQuery.error
 
@@ -54,7 +39,8 @@ export function TransactionsPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Transactions</h1>
         <div className="flex flex-wrap gap-2">
           <CsvActions
-            transactions={filtered}
+            filters={filters}
+            canExport={(page?.total ?? 0) > 0}
             categories={categories}
             categoriesById={categoriesById}
             canImport={categoriesQuery.isSuccess}
@@ -81,9 +67,9 @@ export function TransactionsPage() {
             void categoriesQuery.refetch()
           }}
         />
-      ) : transactionsQuery.isPending || categoriesQuery.isPending ? (
+      ) : !page || categoriesQuery.isPending ? (
         <PageSkeleton />
-      ) : filtered.length === 0 ? (
+      ) : page.total === 0 ? (
         hasActiveFilters(filters) ? (
           <EmptyState
             title="Nothing matches these filters"
@@ -110,17 +96,17 @@ export function TransactionsPage() {
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm">
             <p className="text-muted">
-              {filtered.length} {filtered.length === 1 ? 'transaction' : 'transactions'}
+              {page.total} {page.total === 1 ? 'transaction' : 'transactions'}
             </p>
             <p className="flex gap-4">
               {filters.type !== 'expense' && (
                 <span>
-                  In <Money value={totals.income} tone="income" className="font-medium" />
+                  In <Money value={page.totals.income} tone="income" className="font-medium" />
                 </span>
               )}
               {filters.type !== 'income' && (
                 <span>
-                  Out <Money value={totals.expense} tone="expense" className="font-medium" />
+                  Out <Money value={page.totals.expense} tone="expense" className="font-medium" />
                 </span>
               )}
             </p>
@@ -136,7 +122,7 @@ export function TransactionsPage() {
             <TransactionsPagination
               page={page.page}
               pageCount={page.pageCount}
-              total={filtered.length}
+              total={page.total}
               onChange={(next) => update({ page: next })}
             />
           )}
