@@ -1,0 +1,62 @@
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it } from 'vitest'
+import { apiServer } from '@/test/api'
+import { ApiError } from './errors'
+import { request } from './http'
+
+describe('request', () => {
+  it('turns an error body into ApiError', async () => {
+    apiServer.use(
+      http.get('*/api/things', () =>
+        HttpResponse.json({ error: { code: 'not_found', message: 'Nope.' } }, { status: 404 }),
+      ),
+    )
+
+    const error = await request('GET', '/things').catch((e: unknown) => e)
+
+    expect(error).toBeInstanceOf(ApiError)
+    expect(error).toMatchObject({ status: 404, code: 'not_found', message: 'Nope.' })
+  })
+
+  it('reports a network failure in plain words', async () => {
+    apiServer.use(http.get('*/api/things', () => HttpResponse.error()))
+
+    await expect(request('GET', '/things')).rejects.toMatchObject({
+      status: 0,
+      code: 'network_error',
+      message: "Can't reach the server. Check your connection and try again.",
+    })
+  })
+
+  it('renews the session once on no_session and retries', async () => {
+    let sessions = 0
+    let calls = 0
+    apiServer.use(
+      http.post('*/api/session', () => {
+        sessions += 1
+        return HttpResponse.json({ user: { id: 'u', kind: 'guest' } })
+      }),
+      http.get('*/api/things', () => {
+        calls += 1
+        return calls === 1
+          ? HttpResponse.json({ error: { code: 'no_session', message: 'Gone.' } }, { status: 401 })
+          : HttpResponse.json({ ok: true })
+      }),
+    )
+
+    expect(await request('GET', '/things')).toEqual({ ok: true })
+    expect(sessions).toBe(1)
+    expect(calls).toBe(2)
+  })
+
+  it('gives up after one renewal', async () => {
+    apiServer.use(
+      http.post('*/api/session', () => HttpResponse.json({ user: { id: 'u', kind: 'guest' } })),
+      http.get('*/api/things', () =>
+        HttpResponse.json({ error: { code: 'no_session', message: 'Gone.' } }, { status: 401 }),
+      ),
+    )
+
+    await expect(request('GET', '/things')).rejects.toMatchObject({ code: 'no_session' })
+  })
+})

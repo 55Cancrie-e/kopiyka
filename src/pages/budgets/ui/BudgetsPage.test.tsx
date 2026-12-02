@@ -1,15 +1,14 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { writeCollection } from '@/server/storage'
+import { seedForTest } from '@/test/api'
 import { categories, makeTransaction } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
 import { BudgetsPage } from './BudgetsPage'
 
 describe('BudgetsPage', () => {
-  beforeEach(() => {
-    writeCollection('categories', categories)
-    writeCollection('transactions', [makeTransaction({ categoryId: 'food' })])
+  beforeEach(async () => {
+    await seedForTest({ categories, transactions: [makeTransaction({ categoryId: 'food' })] })
   })
 
   it('explains why a category in use cannot be deleted', async () => {

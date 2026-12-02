@@ -6,9 +6,9 @@ export const transactionKeys = {
   all: ['transactions'] as const,
 }
 
-/** Every transaction, newest first. Filtering happens on the page for now. */
+/** Every transaction, newest first (up to 10,000). Pages still filter these themselves. */
 export function useTransactions() {
-  return useQuery({ queryKey: transactionKeys.all, queryFn: apiClient.transactions.list })
+  return useQuery({ queryKey: transactionKeys.all, queryFn: () => apiClient.transactions.export() })
 }
 
 /** Creates a transaction, or updates it when `id` is given. */
@@ -41,7 +41,7 @@ export function useDeleteTransaction() {
   })
 }
 
-/** Adds many transactions at once, e.g. from a CSV file. */
+/** Adds many transactions at once, e.g. from a CSV file; resolves to how many were added. */
 export function useImportTransactions() {
   const queryClient = useQueryClient()
   return useMutation({

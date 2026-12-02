@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { writeCollection } from '@/server/storage'
+import { seedForTest } from '@/test/api'
 import { categories, makeTransaction } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
 import { TransactionsPage } from './TransactionsPage'
@@ -9,8 +9,8 @@ import { TransactionsPage } from './TransactionsPage'
 const renderPage = (url = '/transactions') => renderRoute('/transactions', TransactionsPage, url)
 
 describe('TransactionsPage', () => {
-  beforeEach(() => {
-    writeCollection('categories', categories)
+  beforeEach(async () => {
+    await seedForTest({ categories })
   })
 
   it('adds a transaction and shows it in the list', async () => {
@@ -56,11 +56,14 @@ describe('TransactionsPage', () => {
   })
 
   it('applies filters from the URL', async () => {
-    writeCollection('transactions', [
-      makeTransaction({ note: 'Silpo' }),
-      makeTransaction({ note: 'ATB' }),
-      makeTransaction({ categoryId: 'cafes', note: 'Flat white' }),
-    ])
+    await seedForTest({
+      categories,
+      transactions: [
+        makeTransaction({ note: 'Silpo' }),
+        makeTransaction({ note: 'ATB' }),
+        makeTransaction({ categoryId: 'cafes', note: 'Flat white' }),
+      ],
+    })
     renderPage('/transactions?q=silpo')
 
     expect(await screen.findByRole('row', { name: /Silpo/ })).toBeInTheDocument()
@@ -69,7 +72,7 @@ describe('TransactionsPage', () => {
   })
 
   it('deletes a transaction after confirmation', async () => {
-    writeCollection('transactions', [makeTransaction({ note: 'Cinema' })])
+    await seedForTest({ categories, transactions: [makeTransaction({ note: 'Cinema' })] })
     const user = userEvent.setup()
     renderPage()
 

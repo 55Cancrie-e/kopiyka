@@ -1,4 +1,5 @@
 import { mkdirSync } from 'node:fs'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { PgDatabase, PgQueryResultHKT } from 'drizzle-orm/pg-core'
 import { ApiError } from '@contract/errors'
@@ -7,7 +8,9 @@ import * as schema from './schema'
 /** A Drizzle database over either driver: Neon in production, PGlite locally and in tests. */
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>
 
-const migrationsFolder = fileURLToPath(new URL('./migrations', import.meta.url))
+// A plain path string, not \`new URL(...)\`: the browser-like test environment replaces the
+// global URL class, which Node's fileURLToPath then rejects.
+const migrationsFolder = join(dirname(fileURLToPath(import.meta.url)), 'migrations')
 
 let opened: Promise<Db> | undefined
 

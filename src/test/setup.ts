@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
-import { afterEach, beforeEach } from 'vitest'
+import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
+import { apiServer, startEmptyGuest } from './api'
 
 // jsdom does not implement the modal dialog API yet.
 if (!HTMLDialogElement.prototype.showModal) {
@@ -22,10 +23,15 @@ if (!('ResizeObserver' in globalThis)) {
   }
 }
 
-beforeEach(() => {
+beforeAll(() => apiServer.listen({ onUnhandledFrame: 'error' }))
+afterAll(() => apiServer.close())
+
+beforeEach(async () => {
   localStorage.clear()
+  await startEmptyGuest()
 })
 
 afterEach(() => {
+  apiServer.resetHandlers()
   cleanup()
 })

@@ -50,7 +50,7 @@ export function CsvActions({ transactions, categories, categoriesById, canImport
       return
     }
     importTransactions.mutate(items, {
-      onSuccess: (created) => setReport({ kind: 'done', imported: created.length, errors }),
+      onSuccess: ({ imported }) => setReport({ kind: 'done', imported, errors }),
       onError: (error) => setReport({ kind: 'failed', message: error.message }),
     })
   }

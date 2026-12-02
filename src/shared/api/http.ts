@@ -1,0 +1,70 @@
+import { apiErrorBodySchema } from '@contract/api'
+import { todayIso } from '@contract/dates'
+import { ApiError } from '@contract/errors'
+
+type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
+
+interface RequestOptions {
+  query?: URLSearchParams | Record<string, string>
+  body?: unknown
+}
+
+const NETWORK_ERROR = "Can't reach the server. Check your connection and try again."
+
+/** `/api` on the page's own origin. Absolute, because the test environment has no base URL. */
+function urlFor(path: string, query?: RequestOptions['query']) {
+  const url = new URL(`/api${path}`, globalThis.location?.origin ?? 'http://localhost')
+  if (query) url.search = new URLSearchParams(query).toString()
+  return url.toString()
+}
+
+async function send(method: Method, path: string, { query, body }: RequestOptions) {
+  try {
+    return await fetch(urlFor(path, query), {
+      method,
+      credentials: 'same-origin',
+      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new ApiError(0, 'network_error', NETWORK_ERROR)
+  }
+}
+
+async function toApiError(response: Response): Promise<ApiError> {
+  const parsed = apiErrorBodySchema.safeParse(await response.json().catch(() => null))
+  if (parsed.success) {
+    const { code, message, details } = parsed.data.error
+    return new ApiError(response.status, code, message, details)
+  }
+  return new ApiError(response.status, 'internal_error', 'The server sent an unexpected answer.')
+}
+
+/** Starts or resumes the visitor's session; the server sets the cookie. */
+export function startSession() {
+  return request<{ user: { id: string; kind: 'guest' | 'member' } }>('POST', '/session', {
+    body: { today: todayIso() },
+  })
+}
+
+/**
+ * Calls the API and returns its JSON (or nothing for 204). Error answers become `ApiError`. When
+ * the session has ended (`401 no_session`, e.g. a tab left open for weeks) it starts a new
+ * session once and repeats the request.
+ */
+export async function request<T>(
+  method: Method,
+  path: string,
+  options: RequestOptions = {},
+): Promise<T> {
+  let response = await send(method, path, options)
+  if (response.status === 401 && path !== '/session') {
+    const error = await toApiError(response)
+    if (error.code !== 'no_session') throw error
+    await startSession()
+    response = await send(method, path, options)
+  }
+  if (!response.ok) throw await toApiError(response)
+  if (response.status === 204) return undefined as T
+  return (await response.json()) as T
+}
