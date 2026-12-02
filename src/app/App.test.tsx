@@ -1,0 +1,47 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { defaultCategories } from '../../server/db/seed'
+import { endAllSessions, seedForTest, startMember } from '@/test/api'
+import { App } from './index'
+
+beforeEach(() => {
+  // jsdom has no matchMedia; the theme follows the system setting through it.
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }) as unknown as MediaQueryList
+})
+
+describe('App', () => {
+  it('signs out an open tab whose session ended', async () => {
+    await startMember()
+    await seedForTest({
+      categories: [
+        { id: 'private', name: 'Private', type: 'expense', color: '#2f7d5b', budget: null },
+      ],
+    })
+    window.history.pushState({}, '', '/budgets')
+    render(<App />)
+    const user = userEvent.setup()
+    expect(await screen.findByText('Private')).toBeInTheDocument()
+
+    await endAllSessions()
+    await user.click(screen.getByRole('link', { name: 'Transactions' }))
+
+    expect(
+      await screen.findByRole('dialog', { name: "You've been signed out" }),
+    ).toBeInTheDocument()
+    const header = screen.getByRole('banner')
+    expect(within(header).getByRole('link', { name: 'Sign in' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Close' }))
+    await user.click(within(header).getByRole('link', { name: 'Budgets' }))
+    expect(screen.queryByText('Private')).toBeNull()
+    expect(await screen.findAllByText(defaultCategories()[0]!.name)).not.toHaveLength(0)
+    expect(screen.queryByText('Private')).toBeNull()
+  })
+})
