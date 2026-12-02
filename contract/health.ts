@@ -2,8 +2,7 @@ import { z } from 'zod'
 
 /** What `GET /api/health` answers. Lives in the contract so both sides can read it. */
 export const healthSchema = z.object({
-  ok: z.literal(true),
-  runtime: z.string(),
+  ok: z.boolean(),
   database: z.enum(['not-configured', 'reachable', 'unreachable']),
 })
 
