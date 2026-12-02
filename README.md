@@ -62,7 +62,8 @@ data. Create an account to keep it; a guest workspace is deleted after 14 days w
 - **The server does the filtering.** Search, filters, sorting, paging and totals are SQL; the page
   sends its URL filters as query parameters. Month statistics come from the API too.
 - **The app reaches the API only through `apiClient`** in `shared/api`, via TanStack Query.
-  Error answers become one `ApiError`; an ended session is renewed once and the request retried.
+  Error answers become one `ApiError`; an ended session is renewed once and a read is retried. A write is not, so it never lands in a
+  different workspace.
 - **Server state and UI state are kept apart.** Transactions and categories go through TanStack
   Query; Zustand only holds the theme, the currency and whether a member was signed in here.
 - **Feature-Sliced Design, pages first.** Layers with a one-way import rule and a public API per

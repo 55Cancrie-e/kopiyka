@@ -75,7 +75,8 @@ component → entity hook (TanStack Query) → apiClient → HTTP /api → Hono 
   its types from the same schemas.
 - **apiClient** (`shared/api/client.ts`) is the app's only way to the API. `shared/api/http.ts`
   sends JSON, turns error answers into `ApiError` and, when a session has ended (`401 no_session`),
-  starts a new one once and repeats the request.
+  starts a new one once and repeats a read. A write fails with "Your session ended, so this wasn't
+  saved." instead: it was meant for the old user.
 - **Errors.** Every non-2xx answer is `{ error: { code, message, details? } }`. Services throw
   `ApiError` with a status and a code; anything unexpected becomes `500 internal_error` and is only
   logged on the server.
@@ -136,7 +137,8 @@ The account routes answer `403 not_member` to a guest.
   dashboard; Settings has the Account section.
 - **Signed-out notice.** The preferences store remembers that a member was signed in here. If the
   session then turns out to be a guest (it expired, or the account was deleted elsewhere), the app
-  says so until the notice is closed. Signing out and deleting the account clear the flag first.
+  says so until the notice is closed. Signing out and deleting the account clear the flag in the same step as the switch to the new
+  guest, so they show nothing.
 
 ## The server
 
