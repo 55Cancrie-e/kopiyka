@@ -1,9 +1,9 @@
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { useCategories } from '@/entities/category'
 import { useMonthlyTrend, useMonthSummary } from '@/entities/transaction'
-import { TransactionDialog } from '@/features/transaction-editor'
+import { AddTransactionButton, TransactionDialog } from '@/features/transaction-editor'
 import { cn } from '@/shared/lib/cn'
 import { formatMonth, shiftMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
@@ -61,10 +61,7 @@ export function DashboardPage() {
             <ChevronRight className="size-5" aria-hidden />
           </Button>
         </div>
-        <Button variant="primary" onClick={() => setAdding(true)}>
-          <Plus className="size-4" aria-hidden />
-          Add transaction
-        </Button>
+        <AddTransactionButton onClick={() => setAdding(true)} />
       </div>
 
       {failed ? (

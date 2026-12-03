@@ -17,7 +17,8 @@ export function RootLayout() {
         <Outlet />
       </main>
 
-      <footer className="mx-auto w-full max-w-6xl px-4 pb-8 text-sm text-muted sm:px-6">
+      {/* pb-24 keeps the pinned "Add transaction" button off the footer text. */}
+      <footer className="mx-auto w-full max-w-6xl px-4 pb-24 text-sm text-muted sm:px-6">
         {user?.kind === 'member' ? (
           'Your data is private to your account.'
         ) : (
