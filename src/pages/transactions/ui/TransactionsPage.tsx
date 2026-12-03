@@ -1,8 +1,7 @@
-import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useCategories } from '@/entities/category'
 import { type Transaction, useTransactions } from '@/entities/transaction'
-import { TransactionDialog } from '@/features/transaction-editor'
+import { AddTransactionButton, TransactionDialog } from '@/features/transaction-editor'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { Money } from '@/shared/ui/Money'
@@ -45,10 +44,7 @@ export function TransactionsPage() {
             categoriesById={categoriesById}
             canImport={categoriesQuery.isSuccess}
           />
-          <Button variant="primary" onClick={() => setDialog({ open: true, transaction: null })}>
-            <Plus className="size-4" aria-hidden />
-            Add transaction
-          </Button>
+          <AddTransactionButton onClick={() => setDialog({ open: true, transaction: null })} />
         </div>
       </div>
 
