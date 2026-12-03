@@ -1,6 +1,7 @@
 import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach } from 'vitest'
+import { useSettings } from '@/shared/preferences'
 import { apiServer, startEmptyGuest } from './api'
 
 // jsdom does not implement the modal dialog API yet.
@@ -28,6 +29,8 @@ afterAll(() => apiServer.close())
 
 beforeEach(async () => {
   localStorage.clear()
+  // Tests read English text; a test that switches to Ukrainian must not leak into the next one.
+  useSettings.getState().setLanguage('en')
   await startEmptyGuest()
 })
 

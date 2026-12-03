@@ -23,6 +23,16 @@
         ) {
           document.documentElement.classList.add('dark')
         }
+        // The language too, so screen readers start in the right one.
+        var language = saved.language
+        if (language !== 'en' && language !== 'uk') {
+          language = (navigator.languages || []).some(function (tag) {
+            return tag.toLowerCase().indexOf('uk') === 0
+          })
+            ? 'uk'
+            : 'en'
+        }
+        document.documentElement.lang = language
       } catch (error) {}
     </script>
   </head>

@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setCurrentLanguage } from '@/shared/i18n/language'
 import {
   daysInMonth,
+  formatDate,
   formatMonth,
+  formatShortMonth,
   isValidIsoDate,
   isValidMonth,
   shiftMonth,
@@ -49,5 +52,16 @@ describe('dates', () => {
     // Like isValidIsoDate: Date reads years 0-99 as 1900-1999, and Postgres has no year 0.
     expect(isValidMonth('0000-01')).toBe(false)
     expect(isValidMonth('0099-12')).toBe(false)
+  })
+})
+
+describe('dates in Ukrainian', () => {
+  afterEach(() => setCurrentLanguage('en'))
+
+  it('formats days and months the Ukrainian way', () => {
+    setCurrentLanguage('uk')
+    expect(formatDate('2026-12-03')).toBe('3 груд. 2026 р.')
+    expect(formatMonth('2026-12')).toBe('грудень 2026 р.')
+    expect(formatShortMonth('2026-12')).toBe('груд.')
   })
 })

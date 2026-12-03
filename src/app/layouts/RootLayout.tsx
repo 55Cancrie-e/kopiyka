@@ -2,11 +2,15 @@ import { Link, Outlet, ScrollRestoration } from 'react-router'
 import { useSessionUser } from '@/entities/session'
 import { SignedOutNotice } from '@/features/auth'
 import { AppHeader } from '@/widgets/app-header'
+import { useLanguage } from '@/shared/i18n'
+import { useApplyLanguage } from './useApplyLanguage'
 import { useApplyTheme } from './useApplyTheme'
 
 /** The frame around every page: header, main content and footer, plus theme and scroll handling. */
 export function RootLayout() {
   useApplyTheme()
+  useApplyLanguage()
+  const language = useLanguage()
   const user = useSessionUser()
 
   return (
@@ -14,7 +18,8 @@ export function RootLayout() {
       <AppHeader />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <Outlet />
+        {/* A new language remounts the page, so charts and memoised text are redrawn in it. */}
+        <Outlet key={language} />
       </main>
 
       {/* pb-24 keeps the pinned "Add transaction" button off the footer text. */}
