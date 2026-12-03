@@ -16,8 +16,9 @@ interface Props {
 /** The transactions as a table. A row click or its pencil button opens the transaction for editing. */
 export function TransactionTable({ transactions, categoriesById, onEdit }: Props) {
   const t = useT(messages)
+  // relative: keeps the sr-only column label inside the scroll box, so the page never scrolls sideways.
   return (
-    <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+    <div className="relative overflow-x-auto rounded-xl border border-line bg-surface">
       <table className="w-full text-sm">
         <thead className="border-b border-line text-left text-muted">
           <tr>

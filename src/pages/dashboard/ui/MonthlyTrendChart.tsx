@@ -12,12 +12,12 @@ export function MonthlyTrendChart({ data }: { data: MonthTotals[] }) {
   const currency = useCurrency()
   const t = useT(messages)
   return (
-    <BarChart responsive style={{ width: '100%', height: 220 }} data={data} margin={{ left: -8 }}>
+    <BarChart responsive style={{ width: '100%', height: 220 }} data={data}>
       <CartesianGrid vertical={false} stroke="var(--line)" />
       <XAxis dataKey="month" {...axisProps} tickFormatter={formatShortMonth} />
       <YAxis
         {...axisProps}
-        width={56}
+        width="auto"
         tickFormatter={(value: number) => formatCompactMoney(value, currency)}
       />
       <Tooltip
