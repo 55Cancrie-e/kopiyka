@@ -1,20 +1,21 @@
+import { useT } from '@/shared/i18n'
 import { THEMES, useSettings } from '@/shared/preferences'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
-
-const THEME_LABELS = { light: 'Light', dark: 'Dark', system: 'Match system' } as const
+import { messages } from './messages'
 
 /** Light, dark, or whatever the operating system uses. */
 export function ThemeSwitch() {
+  const t = useT(messages)
   const theme = useSettings((state) => state.theme)
   const setTheme = useSettings((state) => state.setTheme)
   return (
     <SegmentedControl
       name="theme"
-      legend="Theme"
+      legend={t.theme}
       hideLegend
       value={theme}
       onChange={setTheme}
-      options={THEMES.map((value) => ({ value, label: THEME_LABELS[value] }))}
+      options={THEMES.map((value) => ({ value, label: t.themes[value] }))}
     />
   )
 }

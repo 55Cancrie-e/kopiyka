@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import { apiClient } from '@/shared/api'
 import { useSettings } from '@/shared/preferences'
 import { startMember } from '@/test/api'
 import { renderRoute } from '@/test/render'
@@ -80,5 +81,33 @@ describe('SettingsPage', () => {
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('The password is incorrect.')
     expect(screen.getByText('ann@example.com')).toBeInTheDocument()
+  })
+
+  it('switches the language to Ukrainian and remembers it', async () => {
+    renderRoute('/settings', SettingsPage)
+
+    await userEvent.setup().click(screen.getByRole('radio', { name: 'Українська' }))
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'English' })).not.toBeChecked()
+    const saved = JSON.parse(localStorage.getItem('kopiyka:v1:settings')!) as {
+      state: { language: string }
+    }
+    expect(saved.state.language).toBe('uk')
+  })
+
+  it('clears the data in Ukrainian and keeps Ukrainian default categories', async () => {
+    useSettings.getState().setLanguage('uk')
+    await startMember()
+    renderRoute('/settings', SettingsPage)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('button', { name: 'Очистити всі дані' }))
+    const dialog = screen.getByRole('dialog', { name: 'Очистити всі дані?' })
+    await user.click(within(dialog).getByRole('button', { name: 'Очистити дані' }))
+
+    expect(await screen.findByText('Усі дані видалено.')).toBeInTheDocument()
+    const names = (await apiClient.categories.list()).map((category) => category.name)
+    expect(names).toContain('Продукти')
   })
 })

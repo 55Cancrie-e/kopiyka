@@ -5,7 +5,7 @@ import { useT } from '@/shared/i18n'
 import { useSettings } from '@/shared/preferences'
 import { Button, buttonClass } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
-import { messages } from './messages'
+import { messages } from '../model/messages'
 
 /**
  * Says that a member's session ended (it expired, or the account was signed out elsewhere) and

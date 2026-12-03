@@ -92,4 +92,31 @@ describe('App', () => {
     expect(screen.queryByRole('dialog', { name: "You've been signed out" })).toBeNull()
     expect(useSettings.getState().wasMember).toBe(false)
   })
+
+  it('switches every page to Ukrainian and back without a reload', async () => {
+    await startMember()
+    window.history.pushState({}, '', '/settings')
+    render(<App />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('radio', { name: 'Українська' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Налаштування' }),
+    ).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('uk')
+
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Огляд' }))
+    expect(await screen.findByRole('region', { name: 'Баланс' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/\d{4} р\.$/)
+    expect(screen.getByText(/^Немає операцій за /)).toBeInTheDocument()
+
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Налаштування' }))
+    await user.click(await screen.findByRole('radio', { name: 'English' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
+
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Dashboard' }))
+    expect(await screen.findByRole('region', { name: 'Balance' })).toBeInTheDocument()
+    expect(screen.getByText(/^No transactions in /)).toBeInTheDocument()
+  })
 })

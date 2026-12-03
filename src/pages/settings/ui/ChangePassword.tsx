@@ -1,15 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { changePasswordSchema } from '@contract/auth'
+import { useAuthSchemas } from '@/features/auth'
 import type { ChangePasswordInput } from '@/shared/api'
+import { useErrorText, useT } from '@/shared/i18n'
 import { describedBy } from '@/shared/lib/a11y'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
 import { useChangePassword } from '../model/useAccountActions'
+import { messages } from './messages'
 
 /** Current and new password. Other browsers signed in to the account are signed out. */
 export function ChangePassword() {
+  const t = useT(messages)
+  const errorText = useErrorText()
+  const schemas = useAuthSchemas()
   const change = useChangePassword()
   const {
     register,
@@ -17,7 +22,7 @@ export function ChangePassword() {
     reset,
     formState: { errors },
   } = useForm<ChangePasswordInput>({
-    resolver: zodResolver(changePasswordSchema),
+    resolver: zodResolver(schemas.changePassword),
     defaultValues: { current: '', next: '' },
   })
 
@@ -27,7 +32,7 @@ export function ChangePassword() {
       noValidate
       className="flex max-w-sm flex-col gap-4"
     >
-      <Field label="Current password" htmlFor="current-password" error={errors.current?.message}>
+      <Field label={t.currentPassword} htmlFor="current-password" error={errors.current?.message}>
         <Input
           id="current-password"
           type="password"
@@ -38,9 +43,9 @@ export function ChangePassword() {
         />
       </Field>
       <Field
-        label="New password"
+        label={t.newPassword}
         htmlFor="new-password"
-        hint="At least 8 characters"
+        hint={t.passwordHint}
         error={errors.next?.message}
       >
         <Input
@@ -54,17 +59,17 @@ export function ChangePassword() {
       </Field>
       {change.error && (
         <p role="alert" className="text-sm text-expense">
-          {change.error.message}
+          {errorText(change.error, { invalid_credentials: t.wrongPassword })}
         </p>
       )}
       {change.isSuccess && (
         <p role="status" className="text-sm text-income">
-          Password changed.
+          {t.passwordChanged}
         </p>
       )}
       <div>
         <Button type="submit" disabled={change.isPending}>
-          Change password
+          {t.changePassword}
         </Button>
       </div>
     </form>
