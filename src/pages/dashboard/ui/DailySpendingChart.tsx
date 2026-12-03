@@ -1,9 +1,11 @@
 import { Bar, BarChart, CartesianGrid, Tooltip, XAxis, YAxis } from 'recharts'
 import type { MonthSummary } from '@/entities/transaction'
+import { useT } from '@/shared/i18n'
 import { formatShortMonth } from '@/shared/lib/dates'
 import { formatCompactMoney, formatMoney } from '@/shared/lib/money'
 import { useCurrency } from '@/shared/preferences'
 import { axisProps, tooltipStyle } from '../lib/chartStyles'
+import { messages } from './messages'
 
 /** Expenses for each day of the month. */
 export function DailySpendingChart({
@@ -14,6 +16,7 @@ export function DailySpendingChart({
   month: string
 }) {
   const currency = useCurrency()
+  const t = useT(messages)
   return (
     <BarChart responsive style={{ width: '100%', height: 220 }} data={data} margin={{ left: -8 }}>
       <CartesianGrid vertical={false} stroke="var(--line)" />
@@ -25,8 +28,8 @@ export function DailySpendingChart({
       />
       <Tooltip
         {...tooltipStyle}
-        labelFormatter={(day) => `${formatShortMonth(month)} ${day}`}
-        formatter={(value) => [formatMoney(Number(value), currency), 'Spent']}
+        labelFormatter={(day) => t.dayLabel(formatShortMonth(month), String(day))}
+        formatter={(value) => [formatMoney(Number(value), currency), t.spent]}
       />
       <Bar
         dataKey="amount"
