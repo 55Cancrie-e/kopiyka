@@ -18,6 +18,20 @@ beforeEach(() => {
 })
 
 describe('App', () => {
+  it('shows the frame of the app in Ukrainian', async () => {
+    useSettings.getState().setLanguage('uk')
+    window.history.pushState({}, '', '/')
+    render(<App />)
+
+    const header = await screen.findByRole('banner')
+    expect(within(header).getByText('Копійка')).toBeInTheDocument()
+    expect(within(header).getByRole('link', { name: 'Операції' })).toBeInTheDocument()
+    expect(within(header).getByRole('link', { name: 'Увійти' })).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(/Демо-дані на спільному сервері/)
+    expect(document.documentElement.lang).toBe('uk')
+    expect(document.title).toBe('Копійка')
+  })
+
   it('signs out an open tab whose session ended', async () => {
     await startMember()
     await seedForTest({

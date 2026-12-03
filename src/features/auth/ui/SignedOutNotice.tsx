@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router'
 import { useSessionUser } from '@/entities/session'
+import { useT } from '@/shared/i18n'
 import { useSettings } from '@/shared/preferences'
 import { Button, buttonClass } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
+import { messages } from './messages'
 
 /**
  * Says that a member's session ended (it expired, or the account was signed out elsewhere) and
@@ -12,6 +14,7 @@ import { Dialog } from '@/shared/ui/Dialog'
  */
 export function SignedOutNotice() {
   const kind = useSessionUser()?.kind
+  const t = useT(messages)
   const wasMember = useSettings((state) => state.wasMember)
   const setWasMember = useSettings((state) => state.setWasMember)
 
@@ -21,12 +24,12 @@ export function SignedOutNotice() {
 
   const close = () => setWasMember(false)
   return (
-    <Dialog open={kind === 'guest' && wasMember} onClose={close} title="You've been signed out">
-      <p className="text-muted">Sign in to see your data.</p>
+    <Dialog open={kind === 'guest' && wasMember} onClose={close} title={t.signedOutTitle}>
+      <p className="text-muted">{t.signedOutText}</p>
       <div className="mt-6 flex justify-end gap-2">
-        <Button onClick={close}>Not now</Button>
+        <Button onClick={close}>{t.notNow}</Button>
         <Link to="/sign-in" onClick={close} className={buttonClass({ variant: 'primary' })}>
-          Sign in
+          {t.signIn}
         </Link>
       </div>
     </Dialog>

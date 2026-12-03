@@ -1,6 +1,8 @@
 import { X } from 'lucide-react'
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useT } from '@/shared/i18n'
 import { Button } from '../Button'
+import { messages } from './messages'
 
 interface DialogProps {
   open: boolean
@@ -16,6 +18,7 @@ interface DialogProps {
  * and the backdrop come from the browser. Mark the first field with `data-autofocus`.
  */
 export function Dialog({ open, onClose, title, children }: DialogProps) {
+  const t = useT(messages)
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   const pressedBackdrop = useRef(false)
@@ -53,7 +56,7 @@ export function Dialog({ open, onClose, title, children }: DialogProps) {
             <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>
-            <Button variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
+            <Button variant="ghost" size="icon" aria-label={t.close} onClick={onClose}>
               <X className="size-4" aria-hidden />
             </Button>
           </div>

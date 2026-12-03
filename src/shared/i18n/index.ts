@@ -9,3 +9,4 @@ export {
 } from './language'
 export { plural } from './plural'
 export { useLanguage, useT } from './useT'
+export { useErrorText } from './errors'
