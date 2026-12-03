@@ -38,14 +38,15 @@ export const messages = defineMessages({
   },
   uk: {
     title: 'Бюджети',
-    subtitle: (month) => `Бюджети витрат на ${month}.`,
+    // No full stop: the Ukrainian month already ends with «р.».
+    subtitle: (month) => `Бюджети витрат на ${month}`,
     addCategory: 'Додати категорію',
     editCategory: 'Редагувати категорію',
     expenses: 'Витрати',
     income: 'Доходи',
     edit: (name) => `Редагувати: ${name}`,
     of: 'з',
-    spentNoLimit: ' витрачено, без бюджету',
+    spentNoLimit: ' без бюджету',
     budgetUsed: (name) => `Використання бюджету: ${name}`,
     left: 'залишилось',
     over: 'понад бюджет',

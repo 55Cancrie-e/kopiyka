@@ -91,4 +91,11 @@ describe('BudgetsPage in Ukrainian', () => {
 
     expect(within(dialog).getByText('Категорія витрат з такою назвою вже є.')).toBeInTheDocument()
   })
+
+  it('ends the month line with one full stop and keeps the no-budget note short', async () => {
+    renderRoute('/budgets', BudgetsPage)
+
+    expect(await screen.findByText(/^Бюджети витрат на .+ р\.$/)).toBeInTheDocument()
+    expect(screen.queryByText(/витрачено, без бюджету/)).toBeNull()
+  })
 })
