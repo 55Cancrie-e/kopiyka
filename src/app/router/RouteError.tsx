@@ -1,5 +1,5 @@
 import { isRouteErrorResponse, useRouteError } from 'react-router'
-import { useT } from '@/shared/i18n'
+import { useErrorText, useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/Button'
 import { messages } from './messages'
 
@@ -7,10 +7,11 @@ import { messages } from './messages'
 export function RouteError() {
   const error = useRouteError()
   const t = useT(messages)
+  const errorText = useErrorText()
   const message = isRouteErrorResponse(error)
     ? `${error.status} ${error.statusText}`
     : error instanceof Error
-      ? error.message
+      ? errorText(error)
       : t.unknown
 
   return (
