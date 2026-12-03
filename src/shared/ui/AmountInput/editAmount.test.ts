@@ -118,6 +118,11 @@ describe('editAmount in Ukrainian', () => {
     expect(typeUk('|', '1,234.56')).toBe('1 234,56|')
   })
 
+  it('reads a pasted amount with the currency after it', () => {
+    expect(typeUk('|', '1 234,56 ₴')).toBe('1 234,56|')
+    expect(typeUk('|', '12,5 грн')).toBe('12,5|')
+  })
+
   it('shows a stored amount in the Ukrainian style', () => {
     expect(fromField(groupAmount('1234.56', format))).toBe('1 234,56')
     expect(fromField(groupAmount(toField('1 234,5'), format))).toBe('1 234,5')

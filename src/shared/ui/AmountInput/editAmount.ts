@@ -77,7 +77,9 @@ export function editAmount(
 }
 
 /** A pasted amount: with a dot, commas group thousands; without one, a final `,12` is decimal. */
-function fromPaste(text: string): string {
+function fromPaste(pasted: string): string {
+  // Currency signs and spaces go first: `1 234,56 ₴` must still end in its decimals.
+  const text = pasted.replace(/[^\d.,]/g, '')
   if (text.includes('.')) return text.replaceAll(',', '')
   return text.replace(/,(?=\d{1,2}$)/, '.').replaceAll(',', '')
 }
