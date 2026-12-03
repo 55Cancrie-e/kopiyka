@@ -23,7 +23,8 @@ describe('App', () => {
     window.history.pushState({}, '', '/')
     render(<App />)
 
-    const header = await screen.findByRole('banner')
+    // The first test in the file also loads the lazy page code, which can be slow under a full run.
+    const header = await screen.findByRole('banner', {}, { timeout: 5000 })
     expect(within(header).getByText('Копійка')).toBeInTheDocument()
     expect(within(header).getByRole('link', { name: 'Операції' })).toBeInTheDocument()
     expect(within(header).getByRole('link', { name: 'Увійти' })).toBeInTheDocument()
