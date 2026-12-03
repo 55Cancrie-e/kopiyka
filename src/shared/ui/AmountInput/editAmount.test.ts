@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editAmount, groupAmount } from './editAmount'
+import { amountFormat, editAmount, groupAmount } from './editAmount'
 
 // The caret is written as `|`: '1,0|00' means the caret sits between the two zeros.
 const split = (marked: string) => ({ caret: marked.indexOf('|'), text: marked.replace('|', '') })
@@ -75,5 +75,56 @@ describe('editAmount', () => {
 
   it('replaces a selection', () => {
     expect(editAmount('1,000', '7', 1)).toEqual({ value: '7', caret: 1 })
+  })
+})
+
+describe('editAmount in Ukrainian', () => {
+  // Written with plain spaces for readability; the field uses a no-break space between groups.
+  const NBSP = ' '
+  const toField = (text: string) => text.replaceAll(' ', NBSP)
+  const fromField = (text: string) => text.replaceAll(NBSP, ' ')
+  const format = amountFormat('uk')
+
+  function typeUk(marked: string, text: string) {
+    const { caret, text: prev } = split(toField(marked))
+    const raw = prev.slice(0, caret) + text + prev.slice(caret)
+    return fromField(mark(editAmount(prev, raw, caret + text.length, format)))
+  }
+
+  function backspaceUk(marked: string) {
+    const { caret, text: prev } = split(toField(marked))
+    const raw = prev.slice(0, caret - 1) + prev.slice(caret)
+    return fromField(mark(editAmount(prev, raw, caret - 1, format)))
+  }
+
+  it('groups with spaces and starts decimals with a comma', () => {
+    let shown = '|'
+    for (const key of ['1', '2', '3', '4', ',', '5']) shown = typeUk(shown, key)
+    expect(shown).toBe('1 234,5|')
+  })
+
+  it('treats a typed dot as the decimal comma too', () => {
+    expect(typeUk('12|', '.')).toBe('12,|')
+    expect(typeUk('12,|', '5')).toBe('12,5|')
+  })
+
+  it('removes the digit before a group space on backspace', () => {
+    expect(backspaceUk('1 |234')).toBe('|234')
+  })
+
+  it('reads pasted amounts in any style', () => {
+    expect(typeUk('|', '1 234,56')).toBe('1 234,56|')
+    expect(typeUk('|', '1234.56')).toBe('1 234,56|')
+    expect(typeUk('|', '1,234.56')).toBe('1 234,56|')
+  })
+
+  it('reads a pasted amount with the currency after it', () => {
+    expect(typeUk('|', '1 234,56 ₴')).toBe('1 234,56|')
+    expect(typeUk('|', '12,5 грн')).toBe('12,5|')
+  })
+
+  it('shows a stored amount in the Ukrainian style', () => {
+    expect(fromField(groupAmount('1234.56', format))).toBe('1 234,56')
+    expect(fromField(groupAmount(toField('1 234,5'), format))).toBe('1 234,5')
   })
 })

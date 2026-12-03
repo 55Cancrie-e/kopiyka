@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { Category } from '@/entities/category'
 import {
@@ -8,6 +8,7 @@ import {
   useDeleteTransaction,
   useSaveTransaction,
 } from '@/entities/transaction'
+import { useErrorText, useT } from '@/shared/i18n'
 import { describedBy } from '@/shared/lib/a11y'
 import { AmountInput } from '@/shared/ui/AmountInput'
 import { Button } from '@/shared/ui/Button'
@@ -16,7 +17,12 @@ import { Input } from '@/shared/ui/Input'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Select } from '@/shared/ui/Select'
 import { toFormValues } from '../lib/toFormValues'
-import { NOTE_MAX_LENGTH, transactionFormSchema, type TransactionFormValues } from '../model/schema'
+import { messages } from '../model/messages'
+import {
+  makeTransactionFormSchema,
+  NOTE_MAX_LENGTH,
+  type TransactionFormValues,
+} from '../model/schema'
 
 interface TransactionFormProps {
   transaction?: Transaction | null
@@ -32,6 +38,9 @@ interface TransactionFormProps {
 export function TransactionForm({ transaction, categories, onDone }: TransactionFormProps) {
   const save = useSaveTransaction()
   const remove = useDeleteTransaction()
+  const t = useT(messages)
+  const errorText = useErrorText()
+  const schema = useMemo(() => makeTransactionFormSchema(t.validation), [t])
   const {
     register,
     control,
@@ -39,7 +48,7 @@ export function TransactionForm({ transaction, categories, onDone }: Transaction
     setValue,
     formState: { errors },
   } = useForm<TransactionFormValues, unknown, TransactionInput>({
-    resolver: zodResolver(transactionFormSchema),
+    resolver: zodResolver(schema),
     defaultValues: toFormValues(transaction),
   })
 
@@ -71,7 +80,7 @@ export function TransactionForm({ transaction, categories, onDone }: Transaction
         render={({ field }) => (
           <SegmentedControl
             name="type"
-            legend="Type"
+            legend={t.type}
             hideLegend
             value={field.value}
             onChange={(value) => {
@@ -79,22 +88,22 @@ export function TransactionForm({ transaction, categories, onDone }: Transaction
               setValue('categoryId', '')
             }}
             options={[
-              { value: 'expense', label: 'Expense' },
-              { value: 'income', label: 'Income' },
+              { value: 'expense', label: t.expense },
+              { value: 'income', label: t.income },
             ]}
           />
         )}
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label="Amount" htmlFor="amount" error={errors.amount?.message}>
+        <Field label={t.amount} htmlFor="amount" error={errors.amount?.message}>
           <Controller
             control={control}
             name="amount"
             render={({ field }) => (
               <AmountInput
                 id="amount"
-                placeholder="0.00"
+                placeholder={t.amountPlaceholder}
                 data-autofocus
                 aria-invalid={Boolean(errors.amount)}
                 aria-describedby={describedBy('amount')}
@@ -104,7 +113,7 @@ export function TransactionForm({ transaction, categories, onDone }: Transaction
           />
         </Field>
 
-        <Field label="Date" htmlFor="date" error={errors.date?.message}>
+        <Field label={t.date} htmlFor="date" error={errors.date?.message}>
           <Input
             id="date"
             type="date"
@@ -115,14 +124,14 @@ export function TransactionForm({ transaction, categories, onDone }: Transaction
         </Field>
       </div>
 
-      <Field label="Category" htmlFor="categoryId" error={errors.categoryId?.message}>
+      <Field label={t.category} htmlFor="categoryId" error={errors.categoryId?.message}>
         <Select
           id="categoryId"
           aria-invalid={Boolean(errors.categoryId)}
           aria-describedby={describedBy('categoryId')}
           {...register('categoryId')}
         >
-          <option value="">Choose a category</option>
+          <option value="">{t.chooseCategory}</option>
           {options.map((category) => (
             <option key={category.id} value={category.id}>
               {category.name}
@@ -131,11 +140,11 @@ export function TransactionForm({ transaction, categories, onDone }: Transaction
         </Select>
       </Field>
 
-      <Field label="Note" htmlFor="note" error={errors.note?.message}>
+      <Field label={t.note} htmlFor="note" error={errors.note?.message}>
         <Input
           id="note"
           maxLength={NOTE_MAX_LENGTH}
-          placeholder="What was it for?"
+          placeholder={t.notePlaceholder}
           aria-invalid={Boolean(errors.note)}
           aria-describedby={describedBy('note')}
           {...register('note')}
@@ -144,27 +153,27 @@ export function TransactionForm({ transaction, categories, onDone }: Transaction
 
       {save.error && (
         <p role="alert" className="text-sm text-expense">
-          Couldn't save: {save.error.message}
+          {t.saveFailed(errorText(save.error))}
         </p>
       )}
       {remove.error && (
         <p role="alert" className="text-sm text-expense">
-          Couldn't delete: {remove.error.message}
+          {t.deleteFailed(errorText(remove.error))}
         </p>
       )}
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
         {transaction ? (
           <Button variant="danger" onClick={onDelete} disabled={remove.isPending}>
-            {confirmingDelete ? 'Click again to delete' : 'Delete'}
+            {confirmingDelete ? t.confirmDelete : t.delete}
           </Button>
         ) : (
           <span />
         )}
         <div className="flex gap-2">
-          <Button onClick={onDone}>Cancel</Button>
+          <Button onClick={onDone}>{t.cancel}</Button>
           <Button type="submit" variant="primary" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : transaction ? 'Save changes' : 'Add transaction'}
+            {save.isPending ? t.saving : transaction ? t.saveChanges : t.add}
           </Button>
         </div>
       </div>

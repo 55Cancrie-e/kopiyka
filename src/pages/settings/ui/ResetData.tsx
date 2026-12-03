@@ -1,38 +1,29 @@
 import { useState } from 'react'
+import { useErrorText, useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { type ResetKind, useResetData } from '../model/useResetData'
-
-const RESET_COPY: Record<ResetKind, { title: string; body: string; confirm: string }> = {
-  demo: {
-    title: 'Load demo data?',
-    body: 'Your transactions and categories will be replaced with eight months of sample data.',
-    confirm: 'Load demo data',
-  },
-  empty: {
-    title: 'Clear all data?',
-    body: 'All transactions and custom categories will be deleted. The default categories stay. This cannot be undone.',
-    confirm: 'Clear data',
-  },
-}
+import { messages } from './messages'
 
 /** "Load demo data" and "Clear all data", each behind a confirm dialog, with a status line after. */
 export function ResetData() {
+  const t = useT(messages)
+  const errorText = useErrorText()
   const [pending, setPending] = useState<ResetKind | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const reset = useResetData({
     onDone: (kind) => {
       setPending(null)
-      setDone(kind === 'demo' ? 'Demo data loaded.' : 'All data cleared.')
+      setDone(t.reset[kind].done)
     },
   })
 
   return (
     <>
       <div className="flex flex-wrap gap-2">
-        <Button onClick={() => setPending('demo')}>Load demo data</Button>
+        <Button onClick={() => setPending('demo')}>{t.loadDemo}</Button>
         <Button variant="danger" onClick={() => setPending('empty')}>
-          Clear all data
+          {t.clearAll}
         </Button>
       </div>
       {done && (
@@ -44,18 +35,18 @@ export function ResetData() {
       <Dialog
         open={pending !== null}
         onClose={() => setPending(null)}
-        title={pending ? RESET_COPY[pending].title : ''}
+        title={pending ? t.reset[pending].title : ''}
       >
         {pending && (
           <div className="flex flex-col gap-5">
-            <p className="text-muted">{RESET_COPY[pending].body}</p>
+            <p className="text-muted">{t.reset[pending].body}</p>
             {reset.error && (
               <p role="alert" className="text-sm text-expense">
-                {reset.error.message}
+                {errorText(reset.error)}
               </p>
             )}
             <div className="flex justify-end gap-2">
-              <Button onClick={() => setPending(null)}>Cancel</Button>
+              <Button onClick={() => setPending(null)}>{t.cancel}</Button>
               <Button
                 variant="primary"
                 disabled={reset.isPending}
@@ -64,7 +55,7 @@ export function ResetData() {
                   reset.mutate(pending)
                 }}
               >
-                {RESET_COPY[pending].confirm}
+                {t.reset[pending].confirm}
               </Button>
             </div>
           </div>

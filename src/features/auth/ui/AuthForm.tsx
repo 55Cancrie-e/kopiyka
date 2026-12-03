@@ -1,40 +1,28 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { signInSchema, signUpSchema } from '@contract/auth'
 import type { SignInInput } from '@/shared/api'
+import { useErrorText, useT } from '@/shared/i18n'
 import { describedBy } from '@/shared/lib/a11y'
 import { Button } from '@/shared/ui/Button'
 import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
+import { messages } from '../model/messages'
 import { type AuthMode, useAuthenticate } from '../model/useAuth'
-
-const COPY = {
-  'sign-up': {
-    schema: signUpSchema,
-    passwordAutoComplete: 'new-password',
-    hint: 'At least 8 characters',
-    submit: 'Create account',
-    pending: 'Creating account…',
-  },
-  'sign-in': {
-    schema: signInSchema,
-    passwordAutoComplete: 'current-password',
-    hint: undefined,
-    submit: 'Sign in',
-    pending: 'Signing in…',
-  },
-} as const
+import { useAuthSchemas } from '../model/useAuthSchemas'
 
 /** Email and password, for creating an account or signing in. The server's answer shows below. */
 export function AuthForm({ mode }: { mode: AuthMode }) {
-  const copy = COPY[mode]
+  const t = useT(messages)
+  const errorText = useErrorText()
+  const schemas = useAuthSchemas()
+  const signingUp = mode === 'sign-up'
   const authenticate = useAuthenticate(mode)
   const {
     register,
     handleSubmit,
     formState: { errors },
   } = useForm<SignInInput>({
-    resolver: zodResolver(copy.schema),
+    resolver: zodResolver(signingUp ? schemas.signUp : schemas.signIn),
     defaultValues: { email: '', password: '' },
   })
   const emailId = `${mode}-email`
@@ -46,7 +34,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
       noValidate
       className="flex flex-col gap-4"
     >
-      <Field label="Email" htmlFor={emailId} error={errors.email?.message}>
+      <Field label={t.email} htmlFor={emailId} error={errors.email?.message}>
         <Input
           id={emailId}
           type="email"
@@ -57,15 +45,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         />
       </Field>
       <Field
-        label="Password"
+        label={t.password}
         htmlFor={passwordId}
-        hint={copy.hint}
+        hint={signingUp ? t.passwordHint : undefined}
         error={errors.password?.message}
       >
         <Input
           id={passwordId}
           type="password"
-          autoComplete={copy.passwordAutoComplete}
+          autoComplete={signingUp ? 'new-password' : 'current-password'}
           aria-invalid={Boolean(errors.password)}
           aria-describedby={describedBy(passwordId)}
           {...register('password')}
@@ -74,12 +62,12 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
 
       {authenticate.error && (
         <p role="alert" className="text-sm text-expense">
-          {authenticate.error.message}
+          {errorText(authenticate.error)}
         </p>
       )}
 
       <Button type="submit" variant="primary" disabled={authenticate.isPending}>
-        {authenticate.isPending ? copy.pending : copy.submit}
+        {authenticate.isPending ? t.forms[mode].pending : t.forms[mode].submit}
       </Button>
     </form>
   )

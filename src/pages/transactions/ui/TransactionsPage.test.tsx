@@ -3,7 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest'
 import { MAX_EXPORT } from '@contract/api'
-import { apiServer, seedForTest } from '@/test/api'
+import { useSettings } from '@/shared/preferences'
+import { apiServer, endAllSessions, seedForTest } from '@/test/api'
 import { categories, makeTransaction } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
 import { TransactionsPage } from './TransactionsPage'
@@ -201,5 +202,107 @@ describe('TransactionsPage', () => {
       'Nothing was imported. Line 2 has a quote that is never closed.',
     )
     expect(dialog).not.toHaveTextContent('Skipped')
+  })
+})
+
+describe('TransactionsPage in Ukrainian', () => {
+  beforeEach(async () => {
+    useSettings.getState().setLanguage('uk')
+    await seedForTest({ categories })
+  })
+
+  it('shows the page, counts and form errors in Ukrainian', async () => {
+    await seedForTest({
+      categories,
+      transactions: Array.from({ length: 5 }, () => makeTransaction({ amount: 10_00 })),
+    })
+    const user = userEvent.setup()
+    renderPage()
+
+    expect(await screen.findByText('5 операцій')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Операції' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Додати операцію' }))
+    const dialog = screen.getByRole('dialog', { name: 'Додати операцію' })
+    await user.click(within(dialog).getByRole('button', { name: 'Додати операцію' }))
+
+    expect(within(dialog).getByText('Введи суму.')).toBeInTheDocument()
+    expect(within(dialog).getByText('Вибери категорію.')).toBeInTheDocument()
+  })
+
+  it('keeps the CSV format and reads its own export back', async () => {
+    await seedForTest({
+      categories,
+      transactions: Array.from({ length: 3 }, () => makeTransaction({ amount: 1234_56 })),
+    })
+    const files = captureDownloads()
+    const user = userEvent.setup()
+    renderPage()
+
+    await screen.findByText('3 операції')
+    await user.click(screen.getByRole('button', { name: 'Експорт CSV' }))
+    await waitFor(() => expect(files).toHaveLength(1))
+    const csv = await files[0]!.text()
+    const [header, first] = csv
+      .replace(/^\uFEFF/, '')
+      .trim()
+      .split('\n')
+    expect(header).toBe('date,type,category,amount,note')
+    expect(first).toMatch(/,expense,.*,1234\.56,/)
+
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    await user.upload(input, new File([csv], 'export.csv', { type: 'text/csv' }))
+    const report = await screen.findByRole('dialog', { name: 'Імпорт завершено' })
+    expect(report).toHaveTextContent('Імпортовано 3 операції.')
+  })
+
+  it('says in Ukrainian how many rows one import takes', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Операцій ще немає')
+
+    const rows = Array.from({ length: 5_001 }, () => '2026-11-01,expense,Groceries,1.00,')
+    const file = new File([['date,type,category,amount,note', ...rows].join('\n')], 'big.csv', {
+      type: 'text/csv',
+    })
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, file)
+
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText(/Нічого не імпортовано/)).toHaveTextContent(
+      'не більше 5 000 рядків',
+    )
+  })
+
+  it('explains a skipped CSV row in Ukrainian', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Операцій ще немає')
+
+    const file = new File(
+      ['date,type,category,amount,note\n2026-11-01,spent,Groceries,1.00,\n'],
+      'bad.csv',
+      { type: 'text/csv' },
+    )
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, file)
+
+    const report = await screen.findByRole('dialog', { name: 'Імпорт завершено' })
+    expect(report).toHaveTextContent('Пропущено 1 рядок:')
+    expect(report).toHaveTextContent('Рядок 2: Тип має бути "income" або "expense".')
+  })
+
+  it('says in Ukrainian that a write after the session ended was not saved', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(await screen.findByRole('button', { name: 'Додати першу операцію' }))
+    const dialog = screen.getByRole('dialog', { name: 'Додати операцію' })
+    await user.type(within(dialog).getByLabelText('Сума'), '100')
+    await user.selectOptions(within(dialog).getByLabelText('Категорія'), 'Groceries')
+
+    await endAllSessions()
+    await user.click(within(dialog).getByRole('button', { name: 'Додати операцію' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'Не вдалося зберегти: Сесія завершилась, тому це не збережено.',
+    )
   })
 })

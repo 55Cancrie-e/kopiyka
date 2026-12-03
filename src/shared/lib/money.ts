@@ -1,3 +1,5 @@
+import { getLanguage, intlLocale } from '@/shared/i18n/language'
+
 export const CURRENCIES = ['UAH', 'USD', 'EUR'] as const
 export type Currency = (typeof CURRENCIES)[number]
 
@@ -7,10 +9,11 @@ const MAX_MINOR = 99_999_999_999
 const formatterCache = new Map<string, Intl.NumberFormat>()
 
 function getFormatter(currency: Currency, options: Intl.NumberFormatOptions) {
-  const key = `${currency}:${JSON.stringify(options)}`
+  const locale = intlLocale(getLanguage())
+  const key = `${locale}:${currency}:${JSON.stringify(options)}`
   let formatter = formatterCache.get(key)
   if (!formatter) {
-    formatter = new Intl.NumberFormat('en-US', {
+    formatter = new Intl.NumberFormat(locale, {
       style: 'currency',
       currency,
       currencyDisplay: 'narrowSymbol',
@@ -30,7 +33,7 @@ export function formatMoney(
   return getFormatter(currency, { signDisplay: options.signDisplay ?? 'auto' }).format(minor / 100)
 }
 
-/** Short form for chart axes and tight spaces: ₴12.5K. */
+/** Short form for chart axes and tight spaces: ₴12.5K, or 12,5 тис. ₴ in Ukrainian. */
 export function formatCompactMoney(minor: number, currency: Currency): string {
   return getFormatter(currency, {
     notation: 'compact',

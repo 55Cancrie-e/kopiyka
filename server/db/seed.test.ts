@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generateDemoData } from './seed'
+import { defaultCategories, generateDemoData } from './seed'
 
 const today = new Date(2026, 10, 20)
 
@@ -23,5 +23,39 @@ describe('generateDemoData', () => {
       expect(Number.isInteger(transaction.amount)).toBe(true)
       expect(transaction.amount).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('demo data in Ukrainian', () => {
+  it('differs from English only in category names and notes', () => {
+    const en = generateDemoData(today, 'en')
+    const uk = generateDemoData(today, 'uk')
+    const withoutText = ({ note: _note, ...rest }: { note: string }) => rest
+
+    expect(uk.transactions.map(withoutText)).toEqual(en.transactions.map(withoutText))
+    expect(uk.categories.map(({ name: _name, ...rest }) => rest)).toEqual(
+      en.categories.map(({ name: _name, ...rest }) => rest),
+    )
+    expect(uk.transactions.some((t, i) => t.note !== en.transactions[i]!.note)).toBe(true)
+  })
+
+  it('names the default categories in Ukrainian', () => {
+    expect(defaultCategories('uk').map((c) => c.name)).toEqual([
+      'Зарплата',
+      'Фриланс',
+      'Подарунки',
+      'Оренда',
+      'Продукти',
+      'Кафе',
+      'Транспорт',
+      'Комунальні',
+      'Розваги',
+      'Здоров’я',
+      'Покупки',
+    ])
+  })
+
+  it('stays English by default', () => {
+    expect(generateDemoData(today)).toEqual(generateDemoData(today, 'en'))
   })
 })

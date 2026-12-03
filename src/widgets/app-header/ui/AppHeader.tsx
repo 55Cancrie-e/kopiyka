@@ -1,14 +1,20 @@
 import { Link, NavLink } from 'react-router'
 import { useSessionUser } from '@/entities/session'
 import { SignOutButton } from '@/features/auth'
+import { useT } from '@/shared/i18n'
 import { cn } from '@/shared/lib/cn'
 import { buttonClass } from '@/shared/ui/Button'
+import { messages } from './messages'
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Dashboard', end: true },
-  { to: '/transactions', label: 'Transactions' },
-  { to: '/budgets', label: 'Budgets' },
-  { to: '/settings', label: 'Settings' },
+const NAV_ITEMS: {
+  to: string
+  label: 'dashboard' | 'transactions' | 'budgets' | 'settings'
+  end?: boolean
+}[] = [
+  { to: '/', label: 'dashboard', end: true },
+  { to: '/transactions', label: 'transactions' },
+  { to: '/budgets', label: 'budgets' },
+  { to: '/settings', label: 'settings' },
 ]
 
 /**
@@ -17,13 +23,14 @@ const NAV_ITEMS = [
  */
 export function AppHeader() {
   const user = useSessionUser()
+  const t = useT(messages)
 
   return (
     <header className="border-b border-line bg-surface/80 backdrop-blur supports-backdrop-filter:sticky supports-backdrop-filter:top-0 supports-backdrop-filter:z-10">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-8 gap-y-2 px-4 py-3 sm:px-6">
         <NavLink to="/" className="flex items-center gap-2.5 rounded-full">
           <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="" className="size-7" />
-          <span className="text-lg font-semibold tracking-tight">Kopiyka</span>
+          <span className="text-lg font-semibold tracking-tight">{t.brand}</span>
         </NavLink>
         {/* On phones the account sits next to the logo and the navigation wraps below. */}
         <div className="ml-auto flex items-center gap-2 sm:order-last">
@@ -40,15 +47,15 @@ export function AppHeader() {
           ) : user ? (
             <>
               <Link to="/sign-in" className={buttonClass({ variant: 'ghost', size: 'sm' })}>
-                Sign in
+                {t.signIn}
               </Link>
               <Link to="/sign-up" className={buttonClass({ variant: 'primary', size: 'sm' })}>
-                Create account
+                {t.createAccount}
               </Link>
             </>
           ) : null}
         </div>
-        <nav aria-label="Main" className="-mx-1 flex w-full overflow-x-auto sm:w-auto">
+        <nav aria-label={t.nav} className="-mx-1 flex w-full overflow-x-auto sm:w-auto">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -61,7 +68,7 @@ export function AppHeader() {
                 )
               }
             >
-              {item.label}
+              {t[item.label]}
             </NavLink>
           ))}
         </nav>

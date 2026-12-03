@@ -1,3 +1,4 @@
+import { getLanguage } from '@/shared/i18n/language'
 import type { z } from 'zod'
 import { apiErrorBodySchema, type Session, sessionSchema } from '@contract/api'
 import { todayIso } from '@contract/dates'
@@ -67,9 +68,11 @@ function renewSession(): Promise<void> {
   return renewing
 }
 
-/** Starts or resumes the visitor's session; the server sets the cookie. */
+/** Starts or resumes the visitor's session; the server sets the cookie. A new guest gets demo data in the current language. */
 export function startSession() {
-  return request('POST', '/session', sessionSchema, { body: { today: todayIso() } })
+  return request('POST', '/session', sessionSchema, {
+    body: { today: todayIso(), language: getLanguage() },
+  })
 }
 
 /**

@@ -1,15 +1,18 @@
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { MAX_EXPORT } from '@contract/api'
+import { MAX_EXPORT, MAX_IMPORT } from '@contract/api'
 import type { TransactionFilters } from '@contract/filters'
 import type { Category } from '@/entities/category'
 import { useImportTransactions } from '@/entities/transaction'
 import { apiClient } from '@/shared/api'
+import { intlLocale, useErrorText, useLanguage, useT } from '@/shared/i18n'
 import { todayIso } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { Dialog } from '@/shared/ui/Dialog'
 import { parseTransactionsCsv, transactionsToCsv } from '../lib/csv'
+import { csvMessages } from '../lib/csvMessages'
 import { type ImportReport, ImportSummary } from './ImportSummary'
+import { messages } from './messages'
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024
 
@@ -40,6 +43,9 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
   const [report, setReport] = useState<ImportReport | null>(null)
   const [exporting, setExporting] = useState(false)
   const [notice, setNotice] = useState<Notice | null>(null)
+  const language = useLanguage()
+  const t = useT(messages)
+  const errorText = useErrorText()
 
   const exportCsv = async () => {
     setExporting(true)
@@ -47,10 +53,9 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
     try {
       exported = await apiClient.transactions.export(filters)
     } catch (error) {
-      const reason = error instanceof Error ? error.message : 'Try again in a moment.'
       setNotice({
-        title: 'Export failed',
-        message: `Nothing was exported. ${reason}`,
+        title: t.exportFailed,
+        message: t.nothingExported(errorText(error)),
         failed: true,
       })
       return
@@ -67,20 +72,22 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
     URL.revokeObjectURL(url)
     if (exported.truncated) {
       setNotice({
-        title: 'Export incomplete',
-        message:
-          `The file has the first ${MAX_EXPORT.toLocaleString('en-US')} matching transactions, ` +
-          'in the current order. Narrow the filters to export the rest.',
+        title: t.exportIncomplete,
+        message: t.exportTruncated(MAX_EXPORT.toLocaleString(intlLocale(language))),
       })
     }
   }
 
   const importFile = async (file: File) => {
     if (file.size > MAX_FILE_BYTES) {
-      setReport({ kind: 'failed', message: 'The file is larger than 2 MB.' })
+      setReport({ kind: 'failed', message: t.fileTooLarge })
       return
     }
-    const { items, errors, failure } = parseTransactionsCsv(await file.text(), categories)
+    const { items, errors, failure } = parseTransactionsCsv(
+      await file.text(),
+      categories,
+      csvMessages[language],
+    )
     if (failure) {
       setReport({ kind: 'failed', message: failure })
       return
@@ -89,9 +96,15 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
       setReport({ kind: 'done', imported: 0, errors })
       return
     }
+    // Checked here too so the limit reads in the user's language, with its number.
+    if (items.length > MAX_IMPORT) {
+      const max = MAX_IMPORT.toLocaleString(intlLocale(language))
+      setReport({ kind: 'failed', message: t.tooManyRows(max) })
+      return
+    }
     importTransactions.mutate(items, {
       onSuccess: ({ imported }) => setReport({ kind: 'done', imported, errors }),
-      onError: (error) => setReport({ kind: 'failed', message: error.message }),
+      onError: (error) => setReport({ kind: 'failed', message: errorText(error) }),
     })
   }
 
@@ -113,11 +126,11 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
         disabled={!canImport || importTransactions.isPending}
       >
         <Upload className="size-4" aria-hidden />
-        {importTransactions.isPending ? 'Importing…' : 'Import CSV'}
+        {importTransactions.isPending ? t.importing : t.importCsv}
       </Button>
       <Button onClick={() => void exportCsv()} disabled={!canExport || exporting}>
         <Download className="size-4" aria-hidden />
-        {exporting ? 'Exporting…' : 'Export CSV'}
+        {exporting ? t.exporting : t.exportCsv}
       </Button>
 
       <Dialog open={notice !== null} onClose={() => setNotice(null)} title={notice?.title ?? ''}>
@@ -126,16 +139,16 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
         </p>
         <div className="mt-5 flex justify-end">
           <Button variant="primary" onClick={() => setNotice(null)}>
-            Done
+            {t.done}
           </Button>
         </div>
       </Dialog>
 
-      <Dialog open={report !== null} onClose={() => setReport(null)} title="Import finished">
+      <Dialog open={report !== null} onClose={() => setReport(null)} title={t.importFinished}>
         {report && <ImportSummary report={report} />}
         <div className="mt-5 flex justify-end">
           <Button variant="primary" onClick={() => setReport(null)}>
-            Done
+            {t.done}
           </Button>
         </div>
       </Dialog>

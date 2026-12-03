@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { useCategories } from '@/entities/category'
 import { type Transaction, useTransactions } from '@/entities/transaction'
 import { AddTransactionButton, TransactionDialog } from '@/features/transaction-editor'
+import { useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { Money } from '@/shared/ui/Money'
@@ -10,6 +11,7 @@ import { QueryError } from '@/shared/ui/QueryError'
 import { hasActiveFilters } from '../model/filters'
 import { useTransactionFilters } from '../model/useTransactionFilters'
 import { CsvActions } from './CsvActions'
+import { messages } from './messages'
 import { TransactionFiltersBar } from './TransactionFiltersBar'
 import { TransactionsPagination } from './TransactionsPagination'
 import { TransactionTable } from './TransactionTable'
@@ -25,6 +27,7 @@ export function TransactionsPage() {
   const transactionsQuery = useTransactions(filters)
   const categoriesQuery = useCategories()
   const [dialog, setDialog] = useState<DialogState>({ open: false })
+  const t = useT(messages)
 
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data])
   const categoriesById = useMemo(() => new Map(categories.map((c) => [c.id, c])), [categories])
@@ -35,7 +38,7 @@ export function TransactionsPage() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-3xl font-semibold tracking-tight">Transactions</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">{t.title}</h1>
         <div className="flex flex-wrap gap-2">
           <CsvActions
             filters={filters}
@@ -68,41 +71,41 @@ export function TransactionsPage() {
       ) : page.total === 0 ? (
         hasActiveFilters(filters) ? (
           <EmptyState
-            title="Nothing matches these filters"
-            action={<Button onClick={reset}>Clear filters</Button>}
+            title={t.noMatchTitle}
+            action={<Button onClick={reset}>{t.clearFilters}</Button>}
           >
-            Try a wider date range or a different search.
+            {t.noMatchText}
           </EmptyState>
         ) : (
           <EmptyState
-            title="No transactions yet"
+            title={t.emptyTitle}
             action={
               <Button
                 variant="primary"
                 onClick={() => setDialog({ open: true, transaction: null })}
               >
-                Add your first transaction
+                {t.addFirst}
               </Button>
             }
           >
-            Add what you earn and spend, or import a CSV file.
+            {t.emptyText}
           </EmptyState>
         )
       ) : (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 text-sm">
-            <p className="text-muted">
-              {page.total} {page.total === 1 ? 'transaction' : 'transactions'}
-            </p>
+            <p className="text-muted">{t.count(page.total)}</p>
             <p className="flex gap-4">
               {filters.type !== 'expense' && (
                 <span>
-                  In <Money value={page.totals.income} tone="income" className="font-medium" />
+                  {t.totalIn}{' '}
+                  <Money value={page.totals.income} tone="income" className="font-medium" />
                 </span>
               )}
               {filters.type !== 'income' && (
                 <span>
-                  Out <Money value={page.totals.expense} tone="expense" className="font-medium" />
+                  {t.totalOut}{' '}
+                  <Money value={page.totals.expense} tone="expense" className="font-medium" />
                 </span>
               )}
             </p>

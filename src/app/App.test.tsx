@@ -18,6 +18,21 @@ beforeEach(() => {
 })
 
 describe('App', () => {
+  it('shows the frame of the app in Ukrainian', async () => {
+    useSettings.getState().setLanguage('uk')
+    window.history.pushState({}, '', '/')
+    render(<App />)
+
+    // The first test in the file also loads the lazy page code, which can be slow under a full run.
+    const header = await screen.findByRole('banner', {}, { timeout: 5000 })
+    expect(within(header).getByText('Копійка')).toBeInTheDocument()
+    expect(within(header).getByRole('link', { name: 'Операції' })).toBeInTheDocument()
+    expect(within(header).getByRole('link', { name: 'Увійти' })).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toHaveTextContent(/Демо-дані на спільному сервері/)
+    expect(document.documentElement.lang).toBe('uk')
+    expect(document.title).toBe('Копійка')
+  })
+
   it('signs out an open tab whose session ended', async () => {
     await startMember()
     await seedForTest({
@@ -76,5 +91,33 @@ describe('App', () => {
     expect(await within(header).findByRole('link', { name: 'Sign in' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog', { name: "You've been signed out" })).toBeNull()
     expect(useSettings.getState().wasMember).toBe(false)
+  })
+
+  it('switches every page to Ukrainian and back without a reload', async () => {
+    await startMember()
+    window.history.pushState({}, '', '/settings')
+    render(<App />)
+    const user = userEvent.setup()
+
+    await user.click(await screen.findByRole('radio', { name: 'Українська' }))
+    expect(
+      await screen.findByRole('heading', { level: 1, name: 'Налаштування' }),
+    ).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('uk')
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Українська' })).toHaveFocus())
+
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Огляд' }))
+    expect(await screen.findByRole('region', { name: 'Баланс' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/\d{4} р\.$/)
+    expect(screen.getByText(/^Немає операцій за /)).toBeInTheDocument()
+
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Налаштування' }))
+    await user.click(await screen.findByRole('radio', { name: 'English' }))
+    expect(await screen.findByRole('heading', { level: 1, name: 'Settings' })).toBeInTheDocument()
+    expect(document.documentElement.lang).toBe('en')
+
+    await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Dashboard' }))
+    expect(await screen.findByRole('region', { name: 'Balance' })).toBeInTheDocument()
+    expect(screen.getByText(/^No transactions in /)).toBeInTheDocument()
   })
 })

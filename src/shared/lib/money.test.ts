@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
+import { setCurrentLanguage } from '@/shared/i18n/language'
 import { formatCompactMoney, formatMoney, parseAmount, toAmountInput } from './money'
 
 describe('formatMoney', () => {
@@ -54,5 +55,24 @@ describe('toAmountInput', () => {
   it('turns minor units back into an editable string', () => {
     expect(toAmountInput(123456)).toBe('1234.56')
     expect(toAmountInput(5)).toBe('0.05')
+  })
+})
+
+describe('money in Ukrainian', () => {
+  afterEach(() => setCurrentLanguage('en'))
+  // Intl separates groups with a no-break space; compare with plain spaces.
+  const plain = (text: string) => text.replace(/[  ]/g, ' ')
+
+  it('formats with Ukrainian grouping, decimal comma and the symbol last', () => {
+    setCurrentLanguage('uk')
+    expect(plain(formatMoney(123456, 'UAH'))).toBe('1 234,56 ₴')
+    expect(plain(formatCompactMoney(1_250_000, 'UAH'))).toBe('12,5 тис. ₴')
+  })
+
+  it('switches back to English', () => {
+    setCurrentLanguage('uk')
+    formatMoney(123456, 'UAH')
+    setCurrentLanguage('en')
+    expect(formatMoney(123456, 'UAH')).toBe('₴1,234.56')
   })
 })

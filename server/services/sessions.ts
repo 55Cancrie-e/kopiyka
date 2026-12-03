@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { and, eq, inArray, lt, ne } from 'drizzle-orm'
 import { fromIsoDate, isValidIsoDate } from '@contract/dates'
+import type { Language } from '@contract/languages'
 import type { Db } from '../db/client'
 import { categories, sessions, transactions, users } from '../db/schema'
 import { seedWorkspace } from '../db/seed'
@@ -66,11 +67,17 @@ export async function findSession(
 /**
  * The visitor's session: the existing one when `token` is valid, otherwise a new guest with the
  * demo data and a fresh token. `clientToday` is the visitor's local date, used for the demo data
- * when it is within a day of the server's date. `cookieChanged` says the cookie must be (re)sent.
+ * when it is within a day of the server's date, and `language` the one its names and notes are
+ * in. `cookieChanged` says the cookie must be (re)sent.
  */
 export async function ensureSession(
   db: Db,
-  { token, clientToday, now = new Date() }: { token?: string; clientToday?: string; now?: Date },
+  {
+    token,
+    clientToday,
+    language,
+    now = new Date(),
+  }: { token?: string; clientToday?: string; language?: Language; now?: Date },
 ): Promise<{
   user: SessionUser
   token: string
@@ -90,7 +97,7 @@ export async function ensureSession(
   const today = seedDate(clientToday, now)
   const { user, session } = await db.transaction(async (tx) => {
     const [created] = await tx.insert(users).values({ createdAt: now, lastSeenAt: now }).returning()
-    await seedWorkspace(tx, created!.id, { today, withDemo: true })
+    await seedWorkspace(tx, created!.id, { today, withDemo: true, language })
     return { user: created!, session: await createSession(tx, created!.id, now) }
   })
 
@@ -164,16 +171,21 @@ export async function deleteInactiveGuests(db: Db, now: Date, limit = 100): Prom
 
 /**
  * Replaces a user's data: the default categories only, or the demo data as well. `today` is the
- * visitor's local date for the demo, falling back to the server's.
+ * visitor's local date for the demo, falling back to the server's; `language` names it all.
  */
 export async function resetUserData(
   db: Db,
   userId: string,
-  { withDemo, today, now = new Date() }: { withDemo: boolean; today?: string; now?: Date },
+  {
+    withDemo,
+    today,
+    language,
+    now = new Date(),
+  }: { withDemo: boolean; today?: string; language?: Language; now?: Date },
 ): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.delete(transactions).where(eq(transactions.userId, userId))
     await tx.delete(categories).where(eq(categories.userId, userId))
-    await seedWorkspace(tx, userId, { today: seedDate(today, now), withDemo })
+    await seedWorkspace(tx, userId, { today: seedDate(today, now), withDemo, language })
   })
 }

@@ -1,4 +1,5 @@
 export { useSignOut } from './model/useAuth'
+export { useAuthSchemas } from './model/useAuthSchemas'
 export { AuthForm } from './ui/AuthForm'
 export { SignedOutNotice } from './ui/SignedOutNotice'
 export { SignOutButton } from './ui/SignOutButton'

@@ -1,6 +1,8 @@
 import { Search } from 'lucide-react'
 import { useEffect, useEffectEvent, useState } from 'react'
+import { useT } from '@/shared/i18n'
 import { Input } from '@/shared/ui/Input'
+import { messages } from './messages'
 
 const SEARCH_DELAY_MS = 250
 
@@ -12,6 +14,7 @@ export function SearchInput({
   value: string
   onSearch: (value: string) => void
 }) {
+  const t = useT(messages)
   const [draft, setDraft] = useState(value)
   const [previousValue, setPreviousValue] = useState(value)
 
@@ -38,8 +41,8 @@ export function SearchInput({
       />
       <Input
         type="search"
-        aria-label="Search notes and categories"
-        placeholder="Search notes and categories"
+        aria-label={t.search}
+        placeholder={t.search}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
         className="pl-9"

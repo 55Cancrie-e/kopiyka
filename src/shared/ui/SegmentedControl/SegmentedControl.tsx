@@ -3,6 +3,8 @@ import { cn } from '@/shared/lib/cn'
 interface SegmentedOption<T extends string> {
   value: T
   label: string
+  /** The language of the label, when it differs from the page's (e.g. «Українська» on an English page). */
+  lang?: string
 }
 
 interface SegmentedControlProps<T extends string> {
@@ -40,6 +42,7 @@ export function SegmentedControl<T extends string>({
         {options.map((option) => (
           <label
             key={option.value}
+            lang={option.lang}
             className={cn(
               'cursor-pointer rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors has-focus-visible:outline-2 has-focus-visible:outline-brass',
               option.value === value

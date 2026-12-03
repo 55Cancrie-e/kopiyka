@@ -6,6 +6,7 @@ import { useMonthlyTrend, useMonthSummary } from '@/entities/transaction'
 import { AddTransactionButton, TransactionDialog } from '@/features/transaction-editor'
 import { cn } from '@/shared/lib/cn'
 import { formatMonth, shiftMonth } from '@/shared/lib/dates'
+import { useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/Button'
 import { EmptyState } from '@/shared/ui/EmptyState'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
@@ -14,6 +15,7 @@ import { useDashboardMonth } from '../model/useDashboardMonth'
 import { BalanceOverview } from './BalanceOverview'
 import { BudgetList } from './BudgetList'
 import { DailySpendingChart } from './DailySpendingChart'
+import { messages } from './messages'
 import { MonthlyTrendChart } from './MonthlyTrendChart'
 import { Panel } from './Panel'
 import { SpendingBreakdown } from './SpendingBreakdown'
@@ -28,6 +30,7 @@ export function DashboardPage() {
   const trendQuery = useMonthlyTrend(month)
   const categoriesQuery = useCategories()
   const [adding, setAdding] = useState(false)
+  const t = useT(messages)
 
   const categories = categoriesQuery.data ?? []
   const summary = summaryQuery.data
@@ -43,7 +46,7 @@ export function DashboardPage() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Previous month"
+            aria-label={t.previousMonth}
             onClick={() => goTo(shiftMonth(month, -1))}
           >
             <ChevronLeft className="size-5" aria-hidden />
@@ -54,7 +57,7 @@ export function DashboardPage() {
           <Button
             variant="ghost"
             size="icon"
-            aria-label="Next month"
+            aria-label={t.nextMonth}
             disabled={isCurrentMonth}
             onClick={() => goTo(shiftMonth(month, 1))}
           >
@@ -87,40 +90,40 @@ export function DashboardPage() {
 
           {summary.transactionCount === 0 ? (
             <EmptyState
-              title={`No transactions in ${formatMonth(summary.month)}`}
+              title={t.emptyTitle(formatMonth(summary.month))}
               action={
                 <Button variant="primary" onClick={() => setAdding(true)}>
-                  Add transaction
+                  {t.addTransaction}
                 </Button>
               }
             >
-              Charts and budgets show up once there is something to count.
+              {t.emptyText}
             </EmptyState>
           ) : (
             <div className="grid gap-5 lg:grid-cols-2">
-              <Panel title="Where the money went">
+              <Panel title={t.whereMoneyWent}>
                 <SpendingBreakdown summary={summary} />
               </Panel>
-              <Panel title="Spending by day">
-                <figure aria-label={`Daily spending in ${formatMonth(summary.month)}`}>
+              <Panel title={t.spendingByDay}>
+                <figure aria-label={t.dailyFigure(formatMonth(summary.month))}>
                   <DailySpendingChart data={summary.daily} month={summary.month} />
                 </figure>
               </Panel>
               <Panel
-                title="Budgets"
+                title={t.budgets}
                 action={
                   <Link
                     to="/budgets"
                     className="text-sm font-medium text-muted underline-offset-4 hover:text-ink hover:underline"
                   >
-                    Manage
+                    {t.manage}
                   </Link>
                 }
               >
                 <BudgetList budgets={summary.budgets} />
               </Panel>
-              <Panel title="Last six months">
-                <figure aria-label="Income and expenses over the last six months">
+              <Panel title={t.lastSixMonths}>
+                <figure aria-label={t.trendFigure}>
                   <MonthlyTrendChart data={trend} />
                 </figure>
               </Panel>

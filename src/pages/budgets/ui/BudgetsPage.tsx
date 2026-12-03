@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { type CategoryWithUsage, useCategories } from '@/entities/category'
 import { useMonthSummary } from '@/entities/transaction'
+import { useT } from '@/shared/i18n'
 import { currentMonth, formatMonth } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { PageSkeleton } from '@/shared/ui/PageSkeleton'
@@ -11,6 +12,7 @@ import { CategoryName } from './CategoryName'
 import { CategorySection } from './CategorySection'
 import { EditCategoryButton } from './EditCategoryButton'
 import { ExpenseRow } from './ExpenseRow'
+import { messages } from '../model/messages'
 
 type DialogState = { open: false } | { open: true; category: CategoryWithUsage | null }
 
@@ -19,6 +21,7 @@ type DialogState = { open: false } | { open: true; category: CategoryWithUsage |
  * Categories are added, edited and deleted here.
  */
 export function BudgetsPage() {
+  const t = useT(messages)
   const categoriesQuery = useCategories()
   const [dialog, setDialog] = useState<DialogState>({ open: false })
   const month = currentMonth()
@@ -37,12 +40,12 @@ export function BudgetsPage() {
     <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">Budgets</h1>
-          <p className="mt-1 text-muted">Spending limits for {formatMonth(month)}.</p>
+          <h1 className="text-3xl font-semibold tracking-tight">{t.title}</h1>
+          <p className="mt-1 text-muted">{t.subtitle(formatMonth(month))}</p>
         </div>
         <Button variant="primary" onClick={() => setDialog({ open: true, category: null })}>
           <Plus className="size-4" aria-hidden />
-          Add category
+          {t.addCategory}
         </Button>
       </div>
 
@@ -58,7 +61,7 @@ export function BudgetsPage() {
         <PageSkeleton />
       ) : (
         <>
-          <CategorySection title="Expenses">
+          <CategorySection title={t.expenses}>
             {categories
               .filter((category) => category.type === 'expense')
               .map((category) => (
@@ -71,7 +74,7 @@ export function BudgetsPage() {
               ))}
           </CategorySection>
 
-          <CategorySection title="Income">
+          <CategorySection title={t.income}>
             {categories
               .filter((category) => category.type === 'income')
               .map((category) => (

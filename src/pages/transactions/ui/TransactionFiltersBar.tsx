@@ -1,14 +1,11 @@
 import type { Category } from '@/entities/category'
+import { useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/Button'
 import { Input } from '@/shared/ui/Input'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { Select } from '@/shared/ui/Select'
-import {
-  hasActiveFilters,
-  SORT_OPTIONS,
-  type SortOrder,
-  type TransactionFilters,
-} from '../model/filters'
+import { hasActiveFilters, type SortOrder, type TransactionFilters } from '../model/filters'
+import { messages } from './messages'
 import { SearchInput } from './SearchInput'
 
 interface Props {
@@ -20,6 +17,7 @@ interface Props {
 
 /** Search, type, category, date range and sort for the transactions list. */
 export function TransactionFiltersBar({ filters, categories, onChange, onReset }: Props) {
+  const t = useT(messages)
   const visibleCategories = categories.filter(
     (category) => filters.type === 'all' || category.type === filters.type,
   )
@@ -30,21 +28,21 @@ export function TransactionFiltersBar({ filters, categories, onChange, onReset }
         <SearchInput value={filters.query} onSearch={(query) => onChange({ query })} />
         <SegmentedControl
           name="filter-type"
-          legend="Type"
+          legend={t.type}
           hideLegend
           value={filters.type}
           onChange={(type) => onChange({ type, categoryId: null })}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'expense', label: 'Expenses' },
-            { value: 'income', label: 'Income' },
+            { value: 'all', label: t.all },
+            { value: 'expense', label: t.expenses },
+            { value: 'income', label: t.income },
           ]}
         />
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
         <label className="col-span-2 flex flex-col gap-1 text-sm sm:w-48">
-          <span className="text-muted">Category</span>
+          <span className="text-muted">{t.category}</span>
           <Select
             value={
               visibleCategories.some((category) => category.id === filters.categoryId)
@@ -53,7 +51,7 @@ export function TransactionFiltersBar({ filters, categories, onChange, onReset }
             }
             onChange={(event) => onChange({ categoryId: event.target.value || null })}
           >
-            <option value="">All categories</option>
+            <option value="">{t.allCategories}</option>
             {visibleCategories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}
@@ -62,7 +60,7 @@ export function TransactionFiltersBar({ filters, categories, onChange, onReset }
           </Select>
         </label>
         <label className="flex flex-col gap-1 text-sm sm:w-40">
-          <span className="text-muted">From</span>
+          <span className="text-muted">{t.from}</span>
           <Input
             type="date"
             value={filters.from ?? ''}
@@ -71,7 +69,7 @@ export function TransactionFiltersBar({ filters, categories, onChange, onReset }
           />
         </label>
         <label className="flex flex-col gap-1 text-sm sm:w-40">
-          <span className="text-muted">To</span>
+          <span className="text-muted">{t.to}</span>
           <Input
             type="date"
             value={filters.to ?? ''}
@@ -80,12 +78,12 @@ export function TransactionFiltersBar({ filters, categories, onChange, onReset }
           />
         </label>
         <label className="col-span-2 flex flex-col gap-1 text-sm sm:w-44">
-          <span className="text-muted">Sort</span>
+          <span className="text-muted">{t.sort}</span>
           <Select
             value={filters.sort}
             onChange={(event) => onChange({ sort: event.target.value as SortOrder })}
           >
-            {Object.entries(SORT_OPTIONS).map(([value, label]) => (
+            {Object.entries(t.sortOptions).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
@@ -94,7 +92,7 @@ export function TransactionFiltersBar({ filters, categories, onChange, onReset }
         </label>
         {hasActiveFilters(filters) && (
           <Button variant="ghost" className="col-span-2 justify-self-start" onClick={onReset}>
-            Clear filters
+            {t.clearFilters}
           </Button>
         )}
       </div>
