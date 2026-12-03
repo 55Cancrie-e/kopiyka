@@ -90,6 +90,8 @@ describe('SettingsPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Налаштування' })).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'English' })).not.toBeChecked()
+    expect(screen.getByText('Українська')).toHaveAttribute('lang', 'uk')
+    expect(screen.getByText('English')).toHaveAttribute('lang', 'en')
     const saved = JSON.parse(localStorage.getItem('kopiyka:v1:settings')!) as {
       state: { language: string }
     }

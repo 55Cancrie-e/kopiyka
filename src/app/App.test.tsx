@@ -104,6 +104,7 @@ describe('App', () => {
       await screen.findByRole('heading', { level: 1, name: 'Налаштування' }),
     ).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('uk')
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Українська' })).toHaveFocus())
 
     await user.click(within(screen.getByRole('banner')).getByRole('link', { name: 'Огляд' }))
     expect(await screen.findByRole('region', { name: 'Баланс' })).toBeInTheDocument()
