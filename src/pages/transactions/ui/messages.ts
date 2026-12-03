@@ -54,6 +54,7 @@ export const messages = defineMessages({
       `The file has the first ${max} matching transactions, in the current order. ` +
       'Narrow the filters to export the rest.',
     fileTooLarge: 'The file is larger than 2 MB.',
+    tooManyRows: (max: string) => `Import at most ${max} rows at a time.`,
     importFinished: 'Import finished',
     done: 'Done',
     nothingImported: 'Nothing was imported.',
@@ -113,6 +114,7 @@ export const messages = defineMessages({
       `У файлі перші ${max} операцій, що підходять, у поточному порядку. ` +
       'Звузь фільтри, щоб експортувати решту.',
     fileTooLarge: 'Файл більший за 2 МБ.',
+    tooManyRows: (max) => `За один раз можна імпортувати не більше ${max} рядків.`,
     importFinished: 'Імпорт завершено',
     done: 'Готово',
     nothingImported: 'Нічого не імпортовано.',

@@ -256,6 +256,23 @@ describe('TransactionsPage in Ukrainian', () => {
     expect(report).toHaveTextContent('Імпортовано 3 операції.')
   })
 
+  it('says in Ukrainian how many rows one import takes', async () => {
+    const user = userEvent.setup()
+    renderPage()
+    await screen.findByText('Операцій ще немає')
+
+    const rows = Array.from({ length: 5_001 }, () => '2026-11-01,expense,Groceries,1.00,')
+    const file = new File([['date,type,category,amount,note', ...rows].join('\n')], 'big.csv', {
+      type: 'text/csv',
+    })
+    await user.upload(document.querySelector<HTMLInputElement>('input[type="file"]')!, file)
+
+    const dialog = await screen.findByRole('dialog')
+    expect(await within(dialog).findByText(/Нічого не імпортовано/)).toHaveTextContent(
+      'не більше 5 000 рядків',
+    )
+  })
+
   it('explains a skipped CSV row in Ukrainian', async () => {
     const user = userEvent.setup()
     renderPage()

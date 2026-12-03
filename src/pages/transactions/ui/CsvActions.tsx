@@ -1,6 +1,6 @@
 import { Download, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { MAX_EXPORT } from '@contract/api'
+import { MAX_EXPORT, MAX_IMPORT } from '@contract/api'
 import type { TransactionFilters } from '@contract/filters'
 import type { Category } from '@/entities/category'
 import { useImportTransactions } from '@/entities/transaction'
@@ -94,6 +94,12 @@ export function CsvActions({ filters, canExport, categories, categoriesById, can
     }
     if (items.length === 0) {
       setReport({ kind: 'done', imported: 0, errors })
+      return
+    }
+    // Checked here too so the limit reads in the user's language, with its number.
+    if (items.length > MAX_IMPORT) {
+      const max = MAX_IMPORT.toLocaleString(intlLocale(language))
+      setReport({ kind: 'failed', message: t.tooManyRows(max) })
       return
     }
     importTransactions.mutate(items, {
