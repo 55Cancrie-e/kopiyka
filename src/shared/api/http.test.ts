@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { apiServer } from '@/test/api'
 import { ApiError } from './errors'
-import { onSessionRenewed, request } from './http'
+import { useSettings } from '@/shared/preferences'
+import { apiClient } from './client'
+import { onSessionRenewed, request, startSession } from './http'
 
 const thing = z.object({ ok: z.boolean() })
 
@@ -158,5 +160,34 @@ describe('request', () => {
     })
     expect(sessions).toBe(1)
     expect(writes).toBe(1)
+  })
+})
+
+describe('the language sent to the server', () => {
+  /** The JSON body of the next request to `path`. */
+  function nextBody(path: string) {
+    return new Promise<unknown>((resolve) => {
+      apiServer.events.on('request:start', ({ request }) => {
+        if (new URL(request.url).pathname === path) void request.clone().json().then(resolve)
+      })
+    })
+  }
+
+  it('asks for a new workspace in the chosen language', async () => {
+    useSettings.getState().setLanguage('uk')
+    const body = nextBody('/api/session')
+
+    await startSession()
+
+    expect(await body).toMatchObject({ language: 'uk' })
+  })
+
+  it('resets the data in the chosen language', async () => {
+    useSettings.getState().setLanguage('uk')
+    const body = nextBody('/api/data/reset')
+
+    await apiClient.data.reset({ withDemo: false })
+
+    expect(await body).toMatchObject({ withDemo: false, language: 'uk' })
   })
 })

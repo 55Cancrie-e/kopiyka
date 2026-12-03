@@ -1,31 +1,61 @@
 import { randomUUID } from 'node:crypto'
 import { daysInMonth, shiftMonth, toIsoDate, toMonthKey } from '@contract/dates'
 import type { Category, Transaction, TransactionType } from '@contract/domain'
+import type { Language } from '@contract/languages'
 import type { Db } from './client'
 import { categories as categoriesTable, transactions as transactionsTable } from './schema'
 
-/** The categories every new workspace starts with. */
-export function defaultCategories(): Category[] {
+// Category names by id, in each language the app is written in.
+const NAMES: Record<Language, Record<string, string>> = {
+  en: {
+    salary: 'Salary',
+    freelance: 'Freelance',
+    gifts: 'Gifts',
+    rent: 'Rent',
+    groceries: 'Groceries',
+    cafes: 'Cafés',
+    transport: 'Transport',
+    utilities: 'Utilities',
+    fun: 'Entertainment',
+    health: 'Health',
+    shopping: 'Shopping',
+  },
+  uk: {
+    salary: 'Зарплата',
+    freelance: 'Фриланс',
+    gifts: 'Подарунки',
+    rent: 'Оренда',
+    groceries: 'Продукти',
+    cafes: 'Кафе',
+    transport: 'Транспорт',
+    utilities: 'Комунальні',
+    fun: 'Розваги',
+    health: 'Здоров’я',
+    shopping: 'Покупки',
+  },
+}
+
+/** The categories every new workspace starts with, named in `language`. */
+export function defaultCategories(language: Language = 'en'): Category[] {
   const category = (
     id: string,
-    name: string,
     type: TransactionType,
     color: string,
     budget: number | null = null,
-  ): Category => ({ id: `cat-${id}`, name, type, color, budget })
+  ): Category => ({ id: `cat-${id}`, name: NAMES[language][id]!, type, color, budget })
 
   return [
-    category('salary', 'Salary', 'income', '#2f7d5b'),
-    category('freelance', 'Freelance', 'income', '#3f8f9c'),
-    category('gifts', 'Gifts', 'income', '#8a9a3b'),
-    category('rent', 'Rent', 'expense', '#5468b8', 1_500_000),
-    category('groceries', 'Groceries', 'expense', '#d08a2c', 900_000),
-    category('cafes', 'Cafés', 'expense', '#c4573f', 300_000),
-    category('transport', 'Transport', 'expense', '#2f8fc0', 150_000),
-    category('utilities', 'Utilities', 'expense', '#7d68b3', 350_000),
-    category('fun', 'Entertainment', 'expense', '#c24d86', 250_000),
-    category('health', 'Health', 'expense', '#3aa17e'),
-    category('shopping', 'Shopping', 'expense', '#9c7443'),
+    category('salary', 'income', '#2f7d5b'),
+    category('freelance', 'income', '#3f8f9c'),
+    category('gifts', 'income', '#8a9a3b'),
+    category('rent', 'expense', '#5468b8', 1_500_000),
+    category('groceries', 'expense', '#d08a2c', 900_000),
+    category('cafes', 'expense', '#c4573f', 300_000),
+    category('transport', 'expense', '#2f8fc0', 150_000),
+    category('utilities', 'expense', '#7d68b3', 350_000),
+    category('fun', 'expense', '#c24d86', 250_000),
+    category('health', 'expense', '#3aa17e'),
+    category('shopping', 'expense', '#9c7443'),
   ]
 }
 
@@ -41,14 +71,27 @@ function mulberry32(seed: number) {
   }
 }
 
-const NOTES: Record<string, string[]> = {
-  groceries: ['Silpo', 'ATB', 'Novus', 'Farmers market', 'Bakery'],
-  cafes: ['Coffee', 'Lunch with team', 'Breakfast', 'Pizza night', 'Bubble tea'],
-  transport: ['Metro', 'Bolt', 'Uber', 'Bus', 'Train ticket'],
-  fun: ['Cinema', 'Concert', 'Board game café', 'Streaming subscription', 'Bowling'],
-  health: ['Pharmacy', 'Dentist', 'Gym pass', 'Vitamins'],
-  shopping: ['Sneakers', 'Books', 'Headphones', 'Home stuff', 'Jacket'],
-  utilities: ['Electricity & water', 'Internet', 'Mobile plan'],
+// Notes by category id. Both languages have lists of the same length, so the random picks and
+// therefore the amounts and dates are the same whichever language the demo is in.
+const NOTES: Record<Language, Record<string, string[]>> = {
+  en: {
+    groceries: ['Silpo', 'ATB', 'Novus', 'Farmers market', 'Bakery'],
+    cafes: ['Coffee', 'Lunch with team', 'Breakfast', 'Pizza night', 'Bubble tea'],
+    transport: ['Metro', 'Bolt', 'Uber', 'Bus', 'Train ticket'],
+    fun: ['Cinema', 'Concert', 'Board game café', 'Streaming subscription', 'Bowling'],
+    health: ['Pharmacy', 'Dentist', 'Gym pass', 'Vitamins'],
+    shopping: ['Sneakers', 'Books', 'Headphones', 'Home stuff', 'Jacket'],
+    utilities: ['Electricity & water', 'Internet', 'Mobile plan'],
+  },
+  uk: {
+    groceries: ['Сільпо', 'АТБ', 'Novus', 'Ринок', 'Пекарня'],
+    cafes: ['Кава', 'Обід з командою', 'Сніданок', 'Піца з друзями', 'Бабл-ті'],
+    transport: ['Метро', 'Bolt', 'Uber', 'Автобус', 'Квиток на потяг'],
+    fun: ['Кіно', 'Концерт', 'Антикафе з настолками', 'Підписка на стрімінг', 'Боулінг'],
+    health: ['Аптека', 'Стоматолог', 'Абонемент у спортзал', 'Вітаміни'],
+    shopping: ['Кросівки', 'Книжки', 'Навушники', 'Для дому', 'Куртка'],
+    utilities: ['Світло й вода', 'Інтернет', 'Мобільний зв’язок'],
+  },
 }
 
 interface Rule {
@@ -88,10 +131,13 @@ const RULES: Rule[] = [
 const MONTHS_OF_HISTORY = 8
 
 /**
- * Generates eight months of believable transactions ending at `today`.
- * The output only depends on `today`, which keeps tests and screenshots stable.
+ * Generates eight months of believable transactions ending at `today`, with names and notes in
+ * `language`. The numbers only depend on `today`, which keeps tests and screenshots stable.
  */
-export function generateDemoData(today: Date): {
+export function generateDemoData(
+  today: Date,
+  language: Language = 'en',
+): {
   categories: Category[]
   transactions: Transaction[]
 } {
@@ -127,29 +173,29 @@ export function generateDemoData(today: Date): {
           amount,
           categoryId: `cat-${rule.categoryId}`,
           date,
-          note: NOTES[rule.categoryId] ? pick(NOTES[rule.categoryId]!) : '',
+          note: NOTES[language][rule.categoryId] ? pick(NOTES[language][rule.categoryId]!) : '',
           createdAt: `${date}T12:00:00.000Z`,
         })
       }
     }
   }
 
-  return { categories: defaultCategories(), transactions }
+  return { categories: defaultCategories(language), transactions }
 }
 
 type Writer = Pick<Db, 'insert'>
 
 /**
  * Writes the default categories, and with `withDemo` the demo transactions for `today`, into a
- * user's workspace. Ids become uuids; links between transactions and categories are kept.
+ * user's workspace, in `language` (English if not given). Ids become uuids; links between transactions and categories are kept.
  * Pass a transaction (`tx`) as `db` to make it all-or-nothing with the caller's other writes.
  */
 export async function seedWorkspace(
   db: Writer,
   userId: string,
-  { today, withDemo }: { today: Date; withDemo: boolean },
+  { today, withDemo, language = 'en' }: { today: Date; withDemo: boolean; language?: Language },
 ): Promise<void> {
-  const demo = generateDemoData(today)
+  const demo = generateDemoData(today, language)
   const ids = new Map(demo.categories.map((category) => [category.id, randomUUID()]))
 
   await db.insert(categoriesTable).values(

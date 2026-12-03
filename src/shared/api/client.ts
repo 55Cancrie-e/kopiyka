@@ -1,3 +1,4 @@
+import { getLanguage } from '@/shared/i18n/language'
 import { z } from 'zod'
 import {
   importResultSchema,
@@ -98,6 +99,8 @@ export const apiClient = {
   data: {
     /** Replaces all data with fresh demo data, or with the default categories and nothing else. */
     reset: ({ withDemo }: { withDemo: boolean }) =>
-      request('POST', '/data/reset', noContent, { body: { withDemo, today: todayIso() } }),
+      request('POST', '/data/reset', noContent, {
+        body: { withDemo, today: todayIso(), language: getLanguage() },
+      }),
   },
 }
