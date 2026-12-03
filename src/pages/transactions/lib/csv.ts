@@ -2,6 +2,7 @@ import type { Category } from '@/entities/category'
 import type { Transaction, TransactionInput, TransactionType } from '@/entities/transaction'
 import { isValidIsoDate } from '@/shared/lib/dates'
 import { parseAmount, toAmountInput } from '@/shared/lib/money'
+import { csvMessages, type CsvTexts } from './csvMessages'
 
 const COLUMNS = ['date', 'type', 'category', 'amount', 'note'] as const
 const REQUIRED_COLUMNS = ['date', 'type', 'category', 'amount'] as const
@@ -110,21 +111,25 @@ export interface CsvImportResult {
   failure?: string
 }
 
-export function parseTransactionsCsv(text: string, categories: Category[]): CsvImportResult {
+export function parseTransactionsCsv(
+  text: string,
+  categories: Category[],
+  messages: CsvTexts = csvMessages.en,
+): CsvImportResult {
   const rows = parseCsvRows(text.replace(/^﻿/, ''))
   const last = rows.at(-1)
   if (last?.unclosedQuote) {
-    return { items: [], errors: [], failure: `Line ${last.line} has a quote that is never closed.` }
+    return { items: [], errors: [], failure: messages.unclosedQuote(last.line) }
   }
   const [header, ...body] = rows
-  if (!header) return { items: [], errors: [{ line: 1, message: 'The file is empty.' }] }
+  if (!header) return { items: [], errors: [{ line: 1, message: messages.empty }] }
 
   const columnIndex = new Map(header.cells.map((name, index) => [name.trim().toLowerCase(), index]))
   const missing = REQUIRED_COLUMNS.filter((name) => !columnIndex.has(name))
   if (missing.length > 0) {
     return {
       items: [],
-      errors: [{ line: header.line, message: `Missing columns: ${missing.join(', ')}.` }],
+      errors: [{ line: header.line, message: messages.missingColumns(missing.join(', ')) }],
     }
   }
 
@@ -142,37 +147,37 @@ export function parseTransactionsCsv(text: string, categories: Category[]): CsvI
 
     const type = read('type').toLowerCase()
     if (type !== 'income' && type !== 'expense') {
-      fail('Type must be "income" or "expense".')
+      fail(messages.badType)
       continue
     }
 
     const date = read('date')
     if (!isValidIsoDate(date)) {
-      fail(`Date "${date}" should look like 2026-11-30.`)
+      fail(messages.badDate(date))
       continue
     }
 
     const amount = parseAmount(read('amount'))
     if (amount === null) {
-      fail(`Amount "${read('amount')}" should be a positive number like 120.50.`)
+      fail(messages.badAmount(read('amount')))
       continue
     }
 
     const note = unescapeFormula(read('note'))
     if (/[\r\n]/.test(note)) {
       // The app never writes line breaks into notes; a pair of stray quotes joins rows like this.
-      fail('The note runs over several lines. Check this row for a stray quote.')
+      fail(messages.multiline)
       continue
     }
     if (note.length > MAX_NOTE_LENGTH) {
-      fail(`The note is longer than ${MAX_NOTE_LENGTH} characters.`)
+      fail(messages.longNote(MAX_NOTE_LENGTH))
       continue
     }
 
     const categoryName = unescapeFormula(read('category'))
     const category = categoryByKey.get(`${type}:${categoryName.toLowerCase()}`)
     if (!category) {
-      fail(`There is no ${type} category called "${categoryName}".`)
+      fail(messages.noCategory(type, categoryName))
       continue
     }
 

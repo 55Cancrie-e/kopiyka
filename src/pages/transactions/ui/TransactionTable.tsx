@@ -1,9 +1,11 @@
 import { Pencil } from 'lucide-react'
 import { type Category, CategoryDot } from '@/entities/category'
 import type { Transaction } from '@/entities/transaction'
+import { useT } from '@/shared/i18n'
 import { formatDate } from '@/shared/lib/dates'
 import { Button } from '@/shared/ui/Button'
 import { Money } from '@/shared/ui/Money'
+import { messages } from './messages'
 
 interface Props {
   transactions: Transaction[]
@@ -13,25 +15,26 @@ interface Props {
 
 /** The transactions as a table. A row click or its pencil button opens the transaction for editing. */
 export function TransactionTable({ transactions, categoriesById, onEdit }: Props) {
+  const t = useT(messages)
   return (
     <div className="overflow-x-auto rounded-xl border border-line bg-surface">
       <table className="w-full text-sm">
         <thead className="border-b border-line text-left text-muted">
           <tr>
             <th scope="col" className="px-3 py-3 font-medium sm:px-4">
-              Date
+              {t.date}
             </th>
             <th scope="col" className="px-3 py-3 font-medium sm:px-4">
-              Category
+              {t.category}
             </th>
             <th scope="col" className="hidden px-3 py-3 font-medium sm:px-4 md:table-cell">
-              Note
+              {t.note}
             </th>
             <th scope="col" className="px-3 py-3 text-right font-medium sm:px-4">
-              Amount
+              {t.amount}
             </th>
             <th scope="col" className="w-12 px-2 py-3">
-              <span className="sr-only">Actions</span>
+              <span className="sr-only">{t.actions}</span>
             </th>
           </tr>
         </thead>
@@ -50,7 +53,7 @@ export function TransactionTable({ transactions, categoriesById, onEdit }: Props
                 <td className="px-3 py-3 sm:px-4">
                   <span className="flex items-center gap-2">
                     <CategoryDot color={category?.color ?? 'var(--muted)'} />
-                    <span className="font-medium">{category?.name ?? 'Uncategorized'}</span>
+                    <span className="font-medium">{category?.name ?? t.uncategorized}</span>
                   </span>
                   {transaction.note && (
                     <span className="mt-0.5 block pl-4.5 text-muted md:hidden">
@@ -68,7 +71,7 @@ export function TransactionTable({ transactions, categoriesById, onEdit }: Props
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Edit ${category?.name ?? 'transaction'} on ${formatDate(transaction.date)}`}
+                    aria-label={t.edit(category?.name, formatDate(transaction.date))}
                     onClick={(event) => {
                       event.stopPropagation()
                       onEdit(transaction)

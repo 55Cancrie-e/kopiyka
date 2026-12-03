@@ -1,5 +1,7 @@
+import { useT } from '@/shared/i18n'
 import { Button } from '@/shared/ui/Button'
 import { PAGE_SIZE } from '../model/filters'
+import { messages } from './messages'
 
 interface TransactionsPaginationProps {
   /** Current page, starting at 1. */
@@ -17,20 +19,19 @@ export function TransactionsPagination({
   total,
   onChange,
 }: TransactionsPaginationProps) {
+  const t = useT(messages)
   return (
-    <nav aria-label="Pages" className="flex items-center justify-between gap-4 text-sm">
+    <nav aria-label={t.pages} className="flex items-center justify-between gap-4 text-sm">
       <p className="text-muted">
-        {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, total)} of {total}
+        {t.range((page - 1) * PAGE_SIZE + 1, Math.min(page * PAGE_SIZE, total), total)}
       </p>
       <div className="flex items-center gap-2">
         <Button size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-          Previous
+          {t.previous}
         </Button>
-        <span className="px-1 text-muted">
-          Page {page} of {pageCount}
-        </span>
+        <span className="px-1 text-muted">{t.page(page, pageCount)}</span>
         <Button size="sm" disabled={page >= pageCount} onClick={() => onChange(page + 1)}>
-          Next
+          {t.next}
         </Button>
       </div>
     </nav>
