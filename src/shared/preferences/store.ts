@@ -44,10 +44,7 @@ export const useSettings = create<SettingsState>()(
       wasMember: false,
       setCurrency: (currency) => set({ currency }),
       setTheme: (theme) => set({ theme }),
-      setLanguage: (language) => {
-        setCurrentLanguage(language)
-        set({ language })
-      },
+      setLanguage: (language) => set({ language }),
       setWasMember: (wasMember) => set({ wasMember }),
     }),
     {
@@ -62,7 +59,6 @@ export const useSettings = create<SettingsState>()(
       merge: (persisted, current) => {
         const saved = (persisted ?? {}) as Partial<SettingsState>
         const language = isOneOf(LANGUAGES, saved.language) ? saved.language : browserLanguage()
-        setCurrentLanguage(language)
         return {
           ...current,
           currency: isOneOf(CURRENCIES, saved.currency) ? saved.currency : current.currency,
@@ -74,6 +70,11 @@ export const useSettings = create<SettingsState>()(
     },
   ),
 )
+
+// The Intl formatters read the language outside React. Keep their copy in step with the store,
+// however it changes (including when storage is blocked and nothing is ever loaded).
+setCurrentLanguage(useSettings.getState().language)
+useSettings.subscribe((state) => setCurrentLanguage(state.language))
 
 /** The chosen currency. Subscribes to that field only, so theme changes do not re-render money. */
 export const useCurrency = () => useSettings((state) => state.currency)

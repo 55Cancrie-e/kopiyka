@@ -60,4 +60,9 @@ describe('preferences store', () => {
     useSettings.getState().setLanguage('uk')
     expect(getLanguage()).toBe('uk')
   })
+
+  it('tells the formatters about a language set any other way', () => {
+    useSettings.setState({ language: 'uk' })
+    expect(getLanguage()).toBe('uk')
+  })
 })
