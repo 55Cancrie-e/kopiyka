@@ -1,6 +1,8 @@
 import type { Category } from '@/entities/category'
+import { useT } from '@/shared/i18n'
 import { Dialog } from '@/shared/ui/Dialog'
 import { CategoryForm } from './CategoryForm'
+import { messages } from '../model/messages'
 
 interface CategoryDialogProps {
   open: boolean
@@ -21,8 +23,9 @@ export function CategoryDialog({
   categories,
   inUse,
 }: CategoryDialogProps) {
+  const t = useT(messages)
   return (
-    <Dialog open={open} onClose={onClose} title={category ? 'Edit category' : 'Add category'}>
+    <Dialog open={open} onClose={onClose} title={category ? t.editCategory : t.addCategory}>
       <CategoryForm category={category} categories={categories} inUse={inUse} onDone={onClose} />
     </Dialog>
   )

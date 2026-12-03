@@ -9,6 +9,7 @@ import {
   useDeleteCategory,
   useSaveCategory,
 } from '@/entities/category'
+import { useErrorText, useT } from '@/shared/i18n'
 import { describedBy } from '@/shared/lib/a11y'
 import { cn } from '@/shared/lib/cn'
 import { toAmountInput } from '@/shared/lib/money'
@@ -18,6 +19,7 @@ import { Field } from '@/shared/ui/Field'
 import { Input } from '@/shared/ui/Input'
 import { SegmentedControl } from '@/shared/ui/SegmentedControl'
 import { createCategorySchema, type CategoryFormValues } from '../model/categorySchema'
+import { messages } from '../model/messages'
 
 interface CategoryFormProps {
   category?: Category | null
@@ -33,11 +35,13 @@ interface CategoryFormProps {
  * Deleting fails with the server's explanation while transactions still use the category.
  */
 export function CategoryForm({ category, categories, inUse, onDone }: CategoryFormProps) {
+  const t = useT(messages)
+  const errorText = useErrorText()
   const save = useSaveCategory()
   const remove = useDeleteCategory()
   const schema = useMemo(
-    () => createCategorySchema(categories, category?.id),
-    [categories, category],
+    () => createCategorySchema(categories, category?.id, t.validation),
+    [categories, category, t],
   )
 
   const {
@@ -63,7 +67,7 @@ export function CategoryForm({ category, categories, inUse, onDone }: CategoryFo
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <Field label="Name" htmlFor="category-name" error={errors.name?.message}>
+      <Field label={t.name} htmlFor="category-name" error={errors.name?.message}>
         <Input
           id="category-name"
           data-autofocus
@@ -81,21 +85,19 @@ export function CategoryForm({ category, categories, inUse, onDone }: CategoryFo
         render={({ field }) => (
           <SegmentedControl
             name="category-type"
-            legend="Used for"
+            legend={t.usedFor}
             value={field.value}
             onChange={field.onChange}
             disabled={inUse}
             options={[
-              { value: 'expense', label: 'Expenses' },
-              { value: 'income', label: 'Income' },
+              { value: 'expense', label: t.expenses },
+              { value: 'income', label: t.income },
             ]}
           />
         )}
       />
       {inUse && (
-        <p className="-mt-2 text-sm text-muted">
-          This category has transactions, so it stays {category?.type}.
-        </p>
+        <p className="-mt-2 text-sm text-muted">{category && t.typeLocked(category.type)}</p>
       )}
 
       <Controller
@@ -103,7 +105,7 @@ export function CategoryForm({ category, categories, inUse, onDone }: CategoryFo
         name="color"
         render={({ field }) => (
           <fieldset className="flex flex-col gap-1.5">
-            <legend className="mb-1.5 text-sm font-medium">Colour</legend>
+            <legend className="mb-1.5 text-sm font-medium">{t.colour}</legend>
             <div className="flex flex-wrap gap-2">
               {CATEGORY_COLORS.map((color) => (
                 <label
@@ -133,10 +135,10 @@ export function CategoryForm({ category, categories, inUse, onDone }: CategoryFo
 
       {type === 'expense' && (
         <Field
-          label="Monthly limit"
+          label={t.monthlyLimit}
           htmlFor="category-budget"
           error={errors.budget?.message}
-          hint="Leave empty if you don't want a limit."
+          hint={t.limitHint}
         >
           <Controller
             control={control}
@@ -144,7 +146,7 @@ export function CategoryForm({ category, categories, inUse, onDone }: CategoryFo
             render={({ field }) => (
               <AmountInput
                 id="category-budget"
-                placeholder="No limit"
+                placeholder={t.noLimit}
                 aria-invalid={Boolean(errors.budget)}
                 aria-describedby={describedBy('category-budget')}
                 {...field}
@@ -156,7 +158,7 @@ export function CategoryForm({ category, categories, inUse, onDone }: CategoryFo
 
       {(save.error ?? remove.error) && (
         <p role="alert" className="text-sm text-expense">
-          {(save.error ?? remove.error)?.message}
+          {errorText(save.error ?? remove.error)}
         </p>
       )}
 
@@ -167,15 +169,15 @@ export function CategoryForm({ category, categories, inUse, onDone }: CategoryFo
             disabled={remove.isPending}
             onClick={() => remove.mutate(category.id, { onSuccess: onDone })}
           >
-            Delete category
+            {t.deleteCategory}
           </Button>
         ) : (
           <span />
         )}
         <div className="flex gap-2">
-          <Button onClick={onDone}>Cancel</Button>
+          <Button onClick={onDone}>{t.cancel}</Button>
           <Button type="submit" variant="primary" disabled={save.isPending}>
-            {save.isPending ? 'Saving…' : category ? 'Save changes' : 'Add category'}
+            {save.isPending ? t.saving : category ? t.saveChanges : t.addCategory}
           </Button>
         </div>
       </div>

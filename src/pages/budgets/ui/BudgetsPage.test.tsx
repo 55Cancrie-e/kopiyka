@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
+import { useSettings } from '@/shared/preferences'
 import { seedForTest } from '@/test/api'
 import { categories, makeTransaction } from '@/test/fixtures'
 import { renderRoute } from '@/test/render'
@@ -50,5 +51,44 @@ describe('BudgetsPage', () => {
 
     await user.click(within(dialog).getByRole('button', { name: 'Save changes' }))
     expect(await screen.findAllByText(/₴12,000\.00/)).not.toHaveLength(0)
+  })
+})
+
+describe('BudgetsPage in Ukrainian', () => {
+  beforeEach(async () => {
+    useSettings.getState().setLanguage('uk')
+    await seedForTest({
+      categories,
+      transactions: Array.from({ length: 3 }, () => makeTransaction({ categoryId: 'food' })),
+    })
+  })
+
+  it('explains in Ukrainian why a category in use cannot be deleted', async () => {
+    const user = userEvent.setup()
+    renderRoute('/budgets', BudgetsPage)
+
+    expect(await screen.findByRole('heading', { name: 'Бюджети' })).toBeInTheDocument()
+    await user.click(await screen.findByRole('button', { name: 'Редагувати: Groceries' }))
+    const dialog = screen.getByRole('dialog', { name: 'Редагувати категорію' })
+    expect(
+      within(dialog).getByText('У категорії є операції, тому вона лишається категорією витрат.'),
+    ).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Видалити категорію' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'У категорії 3 операції. Спершу перенеси або видали їх.',
+    )
+  })
+
+  it('says in Ukrainian that the name is taken', async () => {
+    const user = userEvent.setup()
+    renderRoute('/budgets', BudgetsPage)
+
+    await user.click(await screen.findByRole('button', { name: 'Додати категорію' }))
+    const dialog = screen.getByRole('dialog', { name: 'Додати категорію' })
+    await user.type(within(dialog).getByLabelText('Назва'), 'groceries')
+    await user.click(within(dialog).getByRole('button', { name: 'Додати категорію' }))
+
+    expect(within(dialog).getByText('Категорія витрат з такою назвою вже є.')).toBeInTheDocument()
   })
 })
