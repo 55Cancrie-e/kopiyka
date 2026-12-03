@@ -25,6 +25,8 @@ data. Create an account to keep it; a guest workspace is deleted after 14 days w
   browser, change the password or delete the account. Without an account everything still works,
   as a guest.
 - **Settings:** UAH, USD or EUR display, light, dark or system theme, reset to demo or empty data.
+- **English and Ukrainian**, picked from the browser and switchable in Settings: Ukrainian text,
+  number and date formats, and demo data. CSV stays the same in both.
 - Works on phones, keyboard friendly, respects reduced motion.
 
 ![Transactions page with filters and a table of transactions](docs/transactions.png)
@@ -156,7 +158,6 @@ preview deployment its own database branch. Without `DATABASE_URL` the deployed 
 - Password reset and email confirmation, once there is an email provider
 - Rate limiting for creating guest workspaces
 - Recurring transactions such as rent and subscriptions
-- Ukrainian translation
 - Offline support as a PWA
 
 ## License
